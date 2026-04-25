@@ -50,6 +50,7 @@ logs/
 reports/
 *.html
 !notebooks/*.html
+!templates/*.html
 
 # --- Jupyter ---
 .ipynb_checkpoints/

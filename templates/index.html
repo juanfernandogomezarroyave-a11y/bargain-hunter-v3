@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Bargain Hunter V3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0d1117;--surface:#161b22;--card:#1c2128;--border:#30363d;
+  --text:#e6edf3;--muted:#8b949e;--subtle:#21262d;
+  --blue:#58a6ff;--green:#3fb950;--amber:#d29922;--red:#f85149;
+  --violet:#a371f7;--orange:#f0883e;--cyan:#39d353;
+  --premium:#ffd700;--ganga:#3fb950;--watch:#58a6ff;--hold:#8b949e;--discard:#f85149;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+
+/* ── HEADER ── */
+header{
+  background:linear-gradient(135deg,#1a1f2e 0%,#161b22 100%);
+  border-bottom:1px solid var(--border);
+  padding:12px 24px;display:flex;align-items:center;justify-content:space-between;
+  flex-shrink:0;z-index:10;
+}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{
+  width:38px;height:38px;border-radius:10px;
+  background:linear-gradient(135deg,#388bfd,#a371f7);
+  display:flex;align-items:center;justify-content:center;font-size:18px;
+}
+.logo-text{font-size:1.1rem;font-weight:700;letter-spacing:0.5px}
+.logo-ver{font-size:.7rem;color:var(--muted);font-weight:400;margin-left:6px}
+.header-right{display:flex;align-items:center;gap:20px}
+.status-badge{
+  display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted);
+  padding:4px 12px;background:var(--subtle);border-radius:20px;border:1px solid var(--border);
+}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+.date-label{font-size:.78rem;color:var(--muted)}
+
+/* ── LAYOUT ── */
+.app-body{display:flex;flex:1;overflow:hidden}
+.sidebar{
+  width:280px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow-y:auto;
+}
+.main{flex:1;overflow-y:auto;background:var(--bg)}
+
+/* ── SIDEBAR ── */
+.sidebar-header{
+  padding:16px 20px 8px;border-bottom:1px solid var(--border);
+  font-size:.7rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:1px;
+}
+.sidebar-section{padding:16px 20px;border-bottom:1px solid var(--border)}
+.sidebar-section:last-child{border-bottom:none;flex:1}
+label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:6px;font-weight:500}
+select,input[type=text],textarea{
+  width:100%;background:var(--card);border:1px solid var(--border);border-radius:6px;
+  color:var(--text);padding:8px 10px;font-size:.85rem;font-family:inherit;
+  transition:border-color .2s;outline:none;
+}
+select:focus,input:focus,textarea:focus{border-color:var(--blue)}
+textarea{resize:vertical;min-height:64px;font-family:'JetBrains Mono',monospace;font-size:.78rem}
+
+.slider-wrap{display:flex;align-items:center;gap:10px;margin-top:4px}
+input[type=range]{
+  flex:1;-webkit-appearance:none;height:4px;border-radius:2px;
+  background:linear-gradient(to right,var(--blue) 0%,var(--blue) var(--pct,50%),var(--border) var(--pct,50%));
+  outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:14px;height:14px;border-radius:50%;
+  background:var(--blue);cursor:pointer;border:2px solid var(--bg);
+}
+.slider-val{
+  min-width:36px;text-align:right;font-size:.82rem;font-weight:600;
+  color:var(--blue);font-family:'JetBrains Mono',monospace;
+}
+
+.checkbox-group{display:flex;flex-direction:column;gap:8px}
+.checkbox-item{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.83rem}
+.checkbox-item input[type=checkbox]{
+  width:15px;height:15px;cursor:pointer;accent-color:var(--blue);flex-shrink:0;
+}
+
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:10px 16px;border:none;border-radius:8px;cursor:pointer;
+  font-family:inherit;font-size:.85rem;font-weight:600;transition:all .2s;width:100%;
+}
+.btn-primary{
+  background:linear-gradient(135deg,#388bfd,#1f6feb);color:#fff;
+  box-shadow:0 2px 8px rgba(56,139,253,.3);
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(56,139,253,.4)}
+.btn-primary:active{transform:translateY(0)}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-danger{background:linear-gradient(135deg,#f85149,#da3633);color:#fff}
+.btn-danger:hover{box-shadow:0 4px 16px rgba(248,81,73,.4)}
+.btn-secondary{background:var(--card);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{background:var(--subtle);border-color:var(--muted)}
+.btn-green{background:linear-gradient(135deg,#3fb950,#238636);color:#fff}
+.btn-green:hover{box-shadow:0 4px 16px rgba(63,185,80,.4)}
+.btn-violet{background:linear-gradient(135deg,#a371f7,#6e40c9);color:#fff}
+.btn-violet:hover{box-shadow:0 4px 16px rgba(163,113,247,.4)}
+.btn-amber{background:linear-gradient(135deg,#d29922,#9e6a03);color:#fff}
+.btn-amber:hover{box-shadow:0 4px 16px rgba(210,153,34,.4)}
+.btn-sm{padding:6px 12px;font-size:.78rem;width:auto}
+
+.scan-btn-wrap{padding:16px 20px}
+.scan-btn-big{
+  padding:14px;font-size:.95rem;font-weight:700;letter-spacing:.5px;
+  border-radius:10px;
+  background:linear-gradient(135deg,#388bfd 0%,#6e40c9 100%);
+  color:#fff;border:none;cursor:pointer;width:100%;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  box-shadow:0 4px 20px rgba(56,139,253,.35);
+  transition:all .25s;
+}
+.scan-btn-big:hover{transform:translateY(-2px);box-shadow:0 6px 28px rgba(56,139,253,.5)}
+.scan-btn-big:active{transform:translateY(0)}
+.scan-btn-big:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.scan-btn-big i{font-size:1rem}
+
+/* ── VIEWS ── */
+.view{display:none;padding:24px}
+.view.active{display:block}
+
+/* Welcome */
+.welcome-hero{
+  max-width:600px;margin:60px auto;text-align:center;
+  padding:48px;background:var(--surface);border:1px solid var(--border);border-radius:16px;
+}
+.welcome-icon{font-size:3rem;margin-bottom:16px}
+.welcome-hero h1{font-size:1.8rem;font-weight:700;margin-bottom:8px}
+.welcome-hero p{color:var(--muted);line-height:1.6;margin-bottom:24px}
+.welcome-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.chip{
+  padding:4px 12px;border-radius:20px;font-size:.75rem;font-weight:500;
+  background:var(--card);border:1px solid var(--border);color:var(--muted);
+}
+
+/* Scanning */
+.scanning-wrap{max-width:700px;margin:0 auto;padding:24px 0}
+.scan-header{text-align:center;margin-bottom:32px}
+.scan-header h2{font-size:1.4rem;font-weight:600;margin-bottom:4px}
+.scan-header p{color:var(--muted);font-size:.88rem}
+.progress-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:24px;margin-bottom:16px;
+}
+.progress-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.progress-ticker{
+  font-family:'JetBrains Mono',monospace;font-weight:600;font-size:.9rem;
+  display:flex;align-items:center;gap:8px;
+}
+.progress-pct{font-size:.85rem;color:var(--muted)}
+.progress-bar-bg{
+  height:10px;background:var(--card);border-radius:5px;overflow:hidden;
+}
+.progress-bar-fill{
+  height:100%;border-radius:5px;transition:width .4s ease;
+  background:linear-gradient(90deg,#388bfd,#a371f7,#3fb950);
+  background-size:200% 100%;animation:shimmer 2s linear infinite;
+}
+@keyframes shimmer{0%{background-position:0% 0}100%{background-position:200% 0}}
+.progress-counts{
+  display:flex;justify-content:space-between;margin-top:6px;
+  font-size:.75rem;color:var(--muted);
+}
+
+.scan-log{
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  max-height:320px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:.75rem;
+}
+.log-line{
+  padding:5px 14px;border-bottom:1px solid var(--subtle);display:flex;align-items:center;gap:8px;
+}
+.log-line:last-child{border-bottom:none}
+.log-score{margin-left:auto;font-weight:600}
+.score-premium{color:var(--premium)}
+.score-ganga{color:var(--ganga)}
+.score-watch{color:var(--watch)}
+.score-hold{color:var(--hold)}
+.score-discard{color:var(--discard)}
+
+/* Results */
+.results-toolbar{
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:20px;
+  padding-bottom:16px;border-bottom:1px solid var(--border);
+}
+.results-toolbar .btn{width:auto}
+.results-info{margin-left:auto;font-size:.82rem;color:var(--muted)}
+.sel-count{
+  font-size:.8rem;color:var(--muted);padding:4px 10px;
+  background:var(--card);border-radius:6px;border:1px solid var(--border);
+}
+
+.results-table-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+thead tr{background:var(--surface);border-bottom:1px solid var(--border)}
+thead th{
+  padding:10px 12px;text-align:left;font-weight:600;
+  color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.5px;
+  white-space:nowrap;cursor:pointer;user-select:none;
+}
+thead th:hover{color:var(--text)}
+thead th.sorted-asc::after{content:' ▲'}
+thead th.sorted-desc::after{content:' ▼'}
+tbody tr{border-bottom:1px solid var(--subtle);transition:background .15s;cursor:pointer}
+tbody tr:hover{background:var(--surface)}
+tbody tr.selected-row{background:rgba(56,139,253,.08);border-left:3px solid var(--blue)}
+tbody td{padding:9px 12px;vertical-align:middle}
+.td-check{width:36px;text-align:center}
+.td-rank{width:36px;text-align:center;font-weight:600;color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:.75rem}
+.medal{font-size:.9rem}
+.td-ticker{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:.88rem;color:var(--blue);white-space:nowrap}
+.td-sector{color:var(--muted);font-size:.75rem;max-width:120px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td-score{text-align:center;min-width:90px}
+.score-num{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:.92rem}
+.score-bar{height:3px;border-radius:2px;margin-top:3px;transition:width .5s ease}
+.td-class{white-space:nowrap}
+.badge{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:12px;
+  font-size:.7rem;font-weight:600;white-space:nowrap;
+}
+.badge-premium{background:rgba(255,215,0,.15);color:#ffd700;border:1px solid rgba(255,215,0,.3)}
+.badge-ganga{background:rgba(63,185,80,.15);color:#3fb950;border:1px solid rgba(63,185,80,.3)}
+.badge-watch{background:rgba(88,166,255,.15);color:#58a6ff;border:1px solid rgba(88,166,255,.3)}
+.badge-hold{background:rgba(139,148,158,.15);color:#8b949e;border:1px solid rgba(139,148,158,.3)}
+.badge-discard{background:rgba(248,81,73,.15);color:#f85149;border:1px solid rgba(248,81,73,.3)}
+
+.dim-bars{display:flex;gap:2px;align-items:flex-end;height:20px;min-width:80px}
+.dim-bar{flex:1;border-radius:2px 2px 0 0;transition:height .3s}
+.td-price{font-family:'JetBrains Mono',monospace;font-size:.82rem;white-space:nowrap}
+
+/* Detail panel */
+.detail-panel{
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  margin-top:16px;overflow:hidden;
+}
+.detail-header{
+  padding:14px 20px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.detail-ticker{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1.1rem;color:var(--blue)}
+.detail-body{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.detail-chart{padding:16px;border-right:1px solid var(--border);height:280px}
+.detail-indicators{padding:16px;overflow-y:auto;max-height:280px}
+.ind-row{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:.75rem;border-bottom:1px solid var(--subtle)}
+.ind-row:last-child{border-bottom:none}
+.ind-name{color:var(--muted);flex:1;min-width:120px}
+.ind-bar-bg{flex:1;height:4px;background:var(--border);border-radius:2px}
+.ind-bar-fill{height:100%;border-radius:2px;background:var(--blue)}
+.ind-score{width:32px;text-align:right;font-family:'JetBrains Mono',monospace;font-weight:600}
+
+/* Backtesting */
+.backtest-wrap{max-width:900px;margin:0 auto}
+.backtest-header{margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.backtest-header h2{font-size:1.3rem;font-weight:600}
+.lookback-tabs{display:flex;gap:4px;background:var(--surface);padding:4px;border-radius:8px;border:1px solid var(--border)}
+.lookback-tab{
+  padding:5px 14px;border-radius:6px;cursor:pointer;font-size:.8rem;font-weight:500;
+  color:var(--muted);transition:all .2s;border:none;background:transparent;font-family:inherit;
+}
+.lookback-tab.active{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.metric-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;
+}
+.metric-label{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.metric-value{font-size:1.4rem;font-weight:700;font-family:'JetBrains Mono',monospace}
+.metric-sub{font-size:.7rem;color:var(--muted);margin-top:2px}
+.m-green{color:var(--green)}
+.m-red{color:var(--red)}
+.m-blue{color:var(--blue)}
+.m-amber{color:var(--amber)}
+.m-violet{color:var(--violet)}
+
+.chart-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:20px;margin-bottom:16px;
+}
+.chart-card h3{font-size:.88rem;color:var(--muted);margin-bottom:16px;font-weight:500}
+.chart-wrap{height:300px;position:relative}
+
+.perf-table-wrap{border-radius:8px;border:1px solid var(--border);overflow:hidden}
+.perf-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.perf-table th{background:var(--surface);padding:8px 14px;text-align:left;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.perf-table td{padding:8px 14px;border-top:1px solid var(--subtle)}
+.perf-bar{height:6px;border-radius:3px;margin-top:3px}
+
+/* Projections */
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px;margin-top:16px}
+.proj-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;
+}
+.proj-card-header{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.proj-card-ticker{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:.95rem;color:var(--blue)}
+.proj-img{width:100%;display:block;background:var(--card)}
+.proj-loading{
+  height:260px;display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:12px;color:var(--muted);
+}
+.proj-summary-table{padding:12px 16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.proj-stat{text-align:center}
+.proj-stat-label{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.proj-stat-val{font-size:.95rem;font-weight:700;font-family:'JetBrains Mono',monospace;margin-top:2px}
+
+/* Spinner */
+.spinner{
+  width:28px;height:28px;border-radius:50%;
+  border:3px solid var(--border);border-top-color:var(--blue);
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Alert */
+.alert{
+  display:flex;align-items:flex-start;gap:12px;padding:12px 16px;
+  border-radius:8px;margin-bottom:16px;font-size:.83rem;
+}
+.alert-error{background:rgba(248,81,73,.1);border:1px solid rgba(248,81,73,.3);color:#f87171}
+.alert-success{background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.3);color:#5adb6e}
+.alert-info{background:rgba(88,166,255,.1);border:1px solid rgba(88,166,255,.3);color:#79b8ff}
+
+/* Toast */
+.toast-container{position:fixed;top:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:9999}
+.toast{
+  padding:12px 18px;border-radius:8px;font-size:.83rem;font-weight:500;
+  min-width:240px;max-width:360px;display:flex;align-items:center;gap:10px;
+  animation:slideIn .3s ease;box-shadow:0 4px 20px rgba(0,0,0,.4);
+}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.toast-success{background:#238636;color:#fff}
+.toast-error{background:#da3633;color:#fff}
+.toast-info{background:#1f6feb;color:#fff}
+
+/* Modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;
+  display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);
+}
+.modal-overlay.open{display:flex}
+.modal{
+  background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:28px;max-width:460px;width:90%;
+}
+.modal h3{font-size:1rem;font-weight:600;margin-bottom:6px}
+.modal p{color:var(--muted);font-size:.83rem;margin-bottom:20px;line-height:1.5}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end}
+
+/* Misc */
+.section-title{
+  font-size:1rem;font-weight:600;margin-bottom:16px;
+  display:flex;align-items:center;gap:8px;
+}
+.section-title i{color:var(--blue)}
+.empty-state{
+  text-align:center;padding:48px;color:var(--muted);
+}
+.empty-state i{font-size:2.5rem;margin-bottom:12px;opacity:.4}
+.sep{height:1px;background:var(--border);margin:16px 0}
+.tag{
+  padding:2px 8px;border-radius:4px;font-size:.68rem;font-weight:600;
+  background:var(--card);border:1px solid var(--border);color:var(--muted);
+}
+.back-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 14px;
+  border-radius:6px;background:var(--card);border:1px solid var(--border);
+  color:var(--muted);cursor:pointer;font-size:.8rem;font-family:inherit;
+  margin-bottom:20px;transition:all .2s;
+}
+.back-btn:hover{border-color:var(--blue);color:var(--text)}
+
+/* ── TICKER DETAIL VIEW ── */
+.td-header{
+  background:linear-gradient(135deg,#1a1f2e 0%,#161b22 100%);
+  border:1px solid var(--border);border-radius:14px;padding:20px 24px;margin-bottom:16px;
+  display:flex;align-items:center;gap:20px;flex-wrap:wrap;
+}
+.td-symbol{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:2rem;color:var(--blue);letter-spacing:1px}
+.td-name{color:var(--text);font-size:1rem;font-weight:500}
+.td-meta{display:flex;gap:16px;margin-left:auto;flex-wrap:wrap}
+.td-meta-item{text-align:right}
+.td-meta-label{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.td-meta-val{font-size:1.1rem;font-weight:700;font-family:'JetBrains Mono',monospace;margin-top:2px}
+
+.td-tabs{
+  display:flex;gap:4px;background:var(--surface);padding:4px;border-radius:8px;
+  border:1px solid var(--border);margin-bottom:16px;width:fit-content;
+}
+.td-tab{
+  padding:6px 16px;border-radius:6px;cursor:pointer;font-size:.82rem;font-weight:500;
+  color:var(--muted);transition:all .2s;border:none;background:transparent;font-family:inherit;
+}
+.td-tab.active{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+
+.td-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:16px}
+.td-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 16px;
+}
+.td-card h4{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;font-weight:600}
+.td-fact{display:flex;justify-content:space-between;padding:4px 0;font-size:.83rem;border-bottom:1px dashed var(--subtle)}
+.td-fact:last-child{border-bottom:none}
+.td-fact-label{color:var(--muted)}
+.td-fact-val{font-family:'JetBrains Mono',monospace;font-weight:500}
+
+.td-desc{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 20px;
+  margin-bottom:16px;font-size:.85rem;line-height:1.6;color:var(--text);
+  max-height:200px;overflow-y:auto;
+}
+.td-panel{display:none}
+.td-panel.active{display:block}
+
+.dim-block{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:14px 18px;margin-bottom:10px;
+}
+.dim-block-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.dim-block-title{font-size:.9rem;font-weight:600;display:flex;align-items:center;gap:8px}
+.dim-block-score{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:1.1rem}
+.dim-ind-row{
+  display:grid;grid-template-columns:1fr 80px 1fr 50px;gap:10px;
+  padding:5px 0;font-size:.78rem;align-items:center;border-bottom:1px solid var(--subtle);
+}
+.dim-ind-row:last-child{border-bottom:none}
+.dim-ind-name{color:var(--text);font-weight:500}
+.dim-ind-raw{font-family:'JetBrains Mono',monospace;color:var(--muted);text-align:right}
+.dim-ind-bar{height:5px;background:var(--border);border-radius:3px;overflow:hidden;position:relative}
+.dim-ind-bar-fill{height:100%;border-radius:3px;transition:width .4s}
+.dim-ind-sc{text-align:right;font-family:'JetBrains Mono',monospace;font-weight:600}
+
+.price-chart-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:16px;margin-bottom:16px;height:340px;
+}
+
+/* ── DIMENSION DETAIL VIEW ── */
+.dim-header-card{
+  background:linear-gradient(135deg,#1a1f2e 0%,#161b22 100%);
+  border:1px solid var(--border);border-radius:14px;padding:20px 24px;margin-bottom:16px;
+}
+.dim-header-title{font-size:1.4rem;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+.dim-header-desc{color:var(--muted);font-size:.88rem;line-height:1.5}
+.dim-stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:16px}
+.dim-stat-box{
+  background:var(--card);border:1px solid var(--border);border-radius:8px;padding:10px 14px;
+}
+.dim-stat-box-label{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.dim-stat-box-val{font-size:1.2rem;font-weight:700;font-family:'JetBrains Mono',monospace;margin-top:2px}
+
+.dim-chart-wrap{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:16px;margin-bottom:16px;height:320px;
+}
+.dim-ind-list{
+  background:var(--surface);border:1px solid var(--border);border-radius:10px;
+  padding:16px 20px;margin-bottom:16px;
+}
+.dim-ind-item{
+  padding:10px 0;border-bottom:1px solid var(--subtle);
+}
+.dim-ind-item:last-child{border-bottom:none}
+.dim-ind-item-head{display:flex;justify-content:space-between;margin-bottom:4px}
+.dim-ind-item-name{font-weight:600;font-size:.88rem}
+.dim-ind-item-weight{font-family:'JetBrains Mono',monospace;color:var(--muted);font-size:.78rem}
+.dim-ind-item-desc{color:var(--muted);font-size:.78rem;line-height:1.4}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">🎯</div>
+    <div>
+      <span class="logo-text">BARGAIN HUNTER</span>
+      <span class="logo-ver">v3.0</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-badge">
+      <div class="status-dot"></div>
+      <span id="server-status">Conectado</span>
+    </div>
+    <div class="date-label" id="current-date"></div>
+  </div>
+</header>
+
+<!-- LAYOUT -->
+<div class="app-body">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">Parámetros del scan</div>
+
+    <div class="sidebar-section">
+      <label><i class="fa-solid fa-layer-group fa-xs"></i> Perfil de inversión</label>
+      <select id="sel-profile">
+        <option value="growth">Growth (GARP + momentum)</option>
+        <option value="balanced">Balanceado</option>
+        <option value="defensive">Defensivo (low-vol)</option>
+        <option value="dividend">Dividendos</option>
+        <option value="deep_value">Deep Value (Carlisle)</option>
+      </select>
+    </div>
+
+    <div class="sidebar-section">
+      <label><i class="fa-solid fa-globe fa-xs"></i> Universo a scannear</label>
+      <div class="checkbox-group">
+        <label class="checkbox-item">
+          <input type="checkbox" id="src-growth" value="growth" checked/>
+          <span>📈 Growth (40 tickers curados)</span>
+        </label>
+        <label class="checkbox-item">
+          <input type="checkbox" id="src-sp500" value="sp500"/>
+          <span>🏆 S&amp;P 500</span>
+        </label>
+        <label class="checkbox-item">
+          <input type="checkbox" id="src-sp400" value="sp400_midcap"/>
+          <span>📊 S&amp;P 400 Mid Cap</span>
+        </label>
+        <label class="checkbox-item">
+          <input type="checkbox" id="src-sp600" value="sp600_smallcap"/>
+          <span>🔬 S&amp;P 600 Small Cap</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <label><i class="fa-solid fa-list-ol fa-xs"></i> Top N resultados: <span id="lbl-topn">30</span></label>
+      <div class="slider-wrap">
+        <input type="range" id="sl-topn" min="5" max="100" value="30" step="5"/>
+        <div class="slider-val" id="val-topn">30</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <label><i class="fa-solid fa-filter fa-xs"></i> Score mínimo: <span id="lbl-minscore">0</span></label>
+      <div class="slider-wrap">
+        <input type="range" id="sl-minscore" min="0" max="90" value="0" step="5"/>
+        <div class="slider-val" id="val-minscore">0</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <label><i class="fa-solid fa-keyboard fa-xs"></i> Tickers específicos</label>
+      <textarea id="txt-tickers" placeholder="AAPL MSFT NVDA&#10;(sobreescribe el universo)"></textarea>
+      <div style="font-size:.7rem;color:var(--muted);margin-top:4px">Separados por espacios, comas o saltos de línea</div>
+    </div>
+
+    <div class="scan-btn-wrap" style="margin-top:auto">
+      <button class="scan-btn-big" id="btn-scan" onclick="startScan()">
+        <i class="fa-solid fa-radar"></i>
+        ESCANEAR
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- WELCOME -->
+    <div id="view-welcome" class="view active">
+      <div class="welcome-hero">
+        <div class="welcome-icon">📊</div>
+        <h1>Bargain Hunter V3</h1>
+        <p>Screener multidimensional de valor. Configura tus parámetros en el panel izquierdo y presiona <strong>Escanear</strong> para identificar oportunidades de inversión con los 6 indicadores del Bargain Score.</p>
+        <div class="sep"></div>
+        <div class="welcome-chips">
+          <div class="chip"><i class="fa-solid fa-coins fa-xs"></i> D1 Valuación</div>
+          <div class="chip"><i class="fa-solid fa-star fa-xs"></i> D2 Calidad</div>
+          <div class="chip"><i class="fa-solid fa-shield fa-xs"></i> D3 Seguridad</div>
+          <div class="chip"><i class="fa-solid fa-rocket fa-xs"></i> D4 Momentum</div>
+          <div class="chip"><i class="fa-solid fa-bolt fa-xs"></i> D5 Catalizadores</div>
+          <div class="chip"><i class="fa-solid fa-chart-area fa-xs"></i> D6 Volatilidad</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCANNING -->
+    <div id="view-scanning" class="view">
+      <div class="scanning-wrap">
+        <div class="scan-header">
+          <h2>Escaneando universo...</h2>
+          <p id="scan-status-msg">Iniciando...</p>
+        </div>
+        <div class="progress-card">
+          <div class="progress-top">
+            <div class="progress-ticker">
+              <div class="spinner" style="width:16px;height:16px;border-width:2px"></div>
+              <span id="progress-ticker-label">–</span>
+            </div>
+            <div class="progress-pct"><span id="progress-pct">0</span>%</div>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progress-bar" style="width:0%"></div>
+          </div>
+          <div class="progress-counts">
+            <span id="progress-count">0 / 0 tickers</span>
+            <span id="progress-eta"></span>
+          </div>
+        </div>
+        <div class="scan-log" id="scan-log"></div>
+      </div>
+    </div>
+
+    <!-- RESULTS -->
+    <div id="view-results" class="view">
+      <div class="results-toolbar">
+        <button class="btn btn-primary btn-sm" onclick="startScan()"><i class="fa-solid fa-rotate-right fa-xs"></i> Nuevo Scan</button>
+        <button class="btn btn-violet btn-sm" id="btn-proj" onclick="showProjections()" disabled>
+          <i class="fa-solid fa-chart-line fa-xs"></i> Proyecciones
+        </button>
+        <button class="btn btn-secondary btn-sm" id="btn-bt" onclick="showBacktest()" disabled>
+          <i class="fa-solid fa-clock-rotate-left fa-xs"></i> Backtesting
+        </button>
+        <button class="btn btn-green btn-sm" id="btn-excel" onclick="openExcelModal()" disabled>
+          <i class="fa-brands fa-microsoft fa-xs"></i> Guardar Excel
+        </button>
+        <button class="btn btn-amber btn-sm" onclick="downloadExcel()">
+          <i class="fa-solid fa-download fa-xs"></i> Descargar
+        </button>
+        <div class="sel-count" id="sel-count-badge">0 seleccionados</div>
+        <div class="results-info" id="results-info"></div>
+      </div>
+      <div id="results-alert"></div>
+      <div class="results-table-wrap">
+        <table id="results-table">
+          <thead>
+            <tr>
+              <th class="td-check"><input type="checkbox" id="chk-all" onchange="toggleAll(this)"/></th>
+              <th class="td-rank" onclick="sortTable('rank')">#</th>
+              <th onclick="sortTable('ticker')">Ticker</th>
+              <th onclick="sortTable('sector')">Sector</th>
+              <th onclick="sortTable('bargain_score')">Score ↓</th>
+              <th>Clasificación</th>
+              <th onclick="sortTable('d1_valuation')" oncontextmenu="event.preventDefault();showDimensionDetail('d1_valuation')" title="Valuación — click = sort, shift+click = drill-down"><span onclick="event.stopPropagation();showDimensionDetail('d1_valuation')" style="cursor:zoom-in;color:var(--blue);font-weight:700">D1</span></th>
+              <th onclick="sortTable('d2_quality')" title="Calidad"><span onclick="event.stopPropagation();showDimensionDetail('d2_quality')" style="cursor:zoom-in;color:var(--blue);font-weight:700">D2</span></th>
+              <th onclick="sortTable('d3_safety')" title="Seguridad"><span onclick="event.stopPropagation();showDimensionDetail('d3_safety')" style="cursor:zoom-in;color:var(--blue);font-weight:700">D3</span></th>
+              <th onclick="sortTable('d4_momentum')" title="Momentum"><span onclick="event.stopPropagation();showDimensionDetail('d4_momentum')" style="cursor:zoom-in;color:var(--blue);font-weight:700">D4</span></th>
+              <th onclick="sortTable('d5_catalysts')" title="Catalizadores"><span onclick="event.stopPropagation();showDimensionDetail('d5_catalysts')" style="cursor:zoom-in;color:var(--blue);font-weight:700">D5</span></th>
+              <th onclick="sortTable('d6_volatility')" title="Volatilidad"><span onclick="event.stopPropagation();showDimensionDetail('d6_volatility')" style="cursor:zoom-in;color:var(--blue);font-weight:700">D6</span></th>
+              <th onclick="sortTable('current_price')">Precio</th>
+            </tr>
+          </thead>
+          <tbody id="results-tbody"></tbody>
+        </table>
+      </div>
+      <div id="detail-panel"></div>
+    </div>
+
+    <!-- BACKTESTING -->
+    <div id="view-backtest" class="view">
+      <button class="back-btn" onclick="showView('results')"><i class="fa-solid fa-arrow-left fa-xs"></i> Volver a resultados</button>
+      <div class="backtest-wrap">
+        <div class="backtest-header">
+          <div>
+            <div class="section-title"><i class="fa-solid fa-clock-rotate-left"></i> Backtesting Histórico</div>
+            <div style="font-size:.8rem;color:var(--muted)">Portafolio igual-peso de los tickers seleccionados vs SPY</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="lookback-tabs">
+              <button class="lookback-tab active" onclick="setLookback(1,this)">1 año</button>
+              <button class="lookback-tab" onclick="setLookback(2,this)">2 años</button>
+              <button class="lookback-tab" onclick="setLookback(3,this)">3 años</button>
+            </div>
+            <button class="btn btn-primary btn-sm" id="btn-run-bt" onclick="runBacktest()">
+              <i class="fa-solid fa-play fa-xs"></i> Ejecutar
+            </button>
+          </div>
+        </div>
+        <div id="bt-loading" style="display:none;text-align:center;padding:40px">
+          <div class="spinner" style="margin:0 auto 12px"></div>
+          <div style="color:var(--muted);font-size:.85rem">Descargando precios históricos...</div>
+        </div>
+        <div id="bt-results" style="display:none">
+          <div class="metrics-grid" id="bt-metrics"></div>
+          <div class="chart-card">
+            <h3><i class="fa-solid fa-chart-line fa-xs" style="color:var(--blue)"></i> Rendimiento acumulado (base 100)</h3>
+            <div class="chart-wrap"><canvas id="bt-chart"></canvas></div>
+          </div>
+          <div class="section-title" style="margin-top:8px"><i class="fa-solid fa-table"></i> Rendimiento por ticker</div>
+          <div class="perf-table-wrap">
+            <table class="perf-table">
+              <thead><tr><th>Ticker</th><th>Retorno total</th><th>vs SPY</th><th>Barra</th></tr></thead>
+              <tbody id="bt-perf-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROJECTIONS -->
+    <div id="view-projections" class="view">
+      <button class="back-btn" onclick="showView('results')"><i class="fa-solid fa-arrow-left fa-xs"></i> Volver a resultados</button>
+      <div class="section-title" style="margin-bottom:8px"><i class="fa-solid fa-chart-line"></i> Proyecciones Monte Carlo <span id="proj-horizon-label">12</span> meses</div>
+      <div style="font-size:.8rem;color:var(--muted);margin-bottom:12px">
+        Modelo híbrido: bootstrap por bloques + ancla fundamental + catalizadores
+      </div>
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;flex-wrap:wrap">
+        <div>
+          <label style="display:inline;margin-right:8px">Horizonte:</label>
+          <select id="proj-horizon" style="width:auto;display:inline;padding:5px 10px">
+            <option value="12" selected>12 meses</option>
+            <option value="24">24 meses</option>
+            <option value="36">36 meses</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:inline;margin-right:8px">Lookback:</label>
+          <select id="proj-lookback" style="width:auto;display:inline;padding:5px 10px">
+            <option value="1">1 año</option>
+            <option value="2" selected>2 años</option>
+            <option value="3">3 años</option>
+            <option value="5">5 años</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:inline;margin-right:8px">Reversión:</label>
+          <select id="proj-reversion" style="width:auto;display:inline;padding:5px 10px">
+            <option value="0.2">Suave (0.2)</option>
+            <option value="0.5" selected>Media (0.5)</option>
+            <option value="0.8">Fuerte (0.8)</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:inline;margin-right:8px">Simulaciones:</label>
+          <select id="proj-paths" style="width:auto;display:inline;padding:5px 10px">
+            <option value="2000">2,000 (rápido)</option>
+            <option value="5000" selected>5,000</option>
+            <option value="10000">10,000 (preciso)</option>
+          </select>
+        </div>
+        <button class="btn btn-violet btn-sm" onclick="runProjections()">
+          <i class="fa-solid fa-play fa-xs"></i> Generar proyecciones
+        </button>
+      </div>
+      <div id="proj-loading" style="display:none;text-align:center;padding:60px">
+        <div class="spinner" style="margin:0 auto 16px;width:40px;height:40px;border-width:4px"></div>
+        <div style="color:var(--muted);font-size:.9rem">Ejecutando Monte Carlo...<br><small>Esto puede tomar 1-3 minutos según los tickers</small></div>
+      </div>
+      <div id="proj-content">
+        <div class="proj-grid" id="proj-grid"></div>
+        <div id="proj-summary-wrap" style="display:none;margin-top:20px">
+          <div class="section-title"><i class="fa-solid fa-table"></i> Resumen de proyecciones</div>
+          <div class="perf-table-wrap">
+            <table class="perf-table" id="proj-summary-table">
+              <thead><tr>
+                <th>Ticker</th>
+                <th>Precio hoy</th>
+                <th>P50 (<span class="proj-h-label">12m</span>)</th>
+                <th>P10 (pesimista)</th>
+                <th>P90 (optimista)</th>
+                <th>Retorno esp.</th>
+                <th>Prob. pérdida</th>
+                <th>Fair value</th>
+              </tr></thead>
+              <tbody id="proj-summary-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TICKER DETAIL -->
+    <div id="view-ticker" class="view">
+      <button class="back-btn" onclick="showView('results')"><i class="fa-solid fa-arrow-left fa-xs"></i> Volver a resultados</button>
+      <div id="ticker-detail-content">
+        <div style="text-align:center;padding:60px;color:var(--muted)">
+          <div class="spinner" style="margin:0 auto 16px"></div>
+          Cargando información del ticker...
+        </div>
+      </div>
+    </div>
+
+    <!-- DIMENSION DETAIL -->
+    <div id="view-dimension" class="view">
+      <button class="back-btn" onclick="showView('results')"><i class="fa-solid fa-arrow-left fa-xs"></i> Volver a resultados</button>
+      <div id="dimension-detail-content"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- EXCEL MODAL -->
+<div class="modal-overlay" id="modal-excel">
+  <div class="modal">
+    <h3><i class="fa-brands fa-microsoft" style="color:#2db14e"></i> Guardar en Forward Test</h3>
+    <p>Los tickers seleccionados quedarán en la hoja <strong>positions</strong> del Excel con precio de entrada actual. Se actualizará el P&amp;L vs SPY cada vez que corras el scanner.</p>
+    <div style="margin-bottom:16px">
+      <label>Nota opcional</label>
+      <textarea id="modal-notes" placeholder="Ej: compra por catalizador, spin-off próximo..." style="height:60px"></textarea>
+    </div>
+    <div id="modal-ticker-list" style="font-size:.78rem;color:var(--muted);margin-bottom:16px;font-family:'JetBrains Mono',monospace"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary btn-sm" onclick="closeExcelModal()">Cancelar</button>
+      <button class="btn btn-green btn-sm" onclick="trackPositions()">
+        <i class="fa-solid fa-save fa-xs"></i> Guardar posiciones
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════════
+const S = {
+  results: [],
+  selected: new Set(),
+  sortCol: 'bargain_score',
+  sortDir: -1,
+  eventSource: null,
+  scanStartTime: null,
+  lookbackYears: 1,
+  btChart: null,
+  currentView: 'welcome',
+};
+
+// ══════════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('current-date').textContent = new Date().toLocaleDateString('es-CO',{year:'numeric',month:'long',day:'numeric'});
+  initSliders();
+  // Check if scan is already running
+  fetch('/api/scan/results').then(r=>r.json()).then(d=>{
+    if(d.running) showView('scanning'), connectSSE();
+    else if(d.results) S.results=d.results, renderResults(), showView('results');
+  });
+});
+
+function initSliders(){
+  const sliders=[
+    ['sl-topn','val-topn','lbl-topn'],
+    ['sl-minscore','val-minscore','lbl-minscore'],
+  ];
+  sliders.forEach(([id,valId])=>{
+    const sl=document.getElementById(id);
+    const val=document.getElementById(valId);
+    const update=()=>{ val.textContent=sl.value; updateSliderBg(sl); };
+    sl.addEventListener('input',update);
+    update();
+  });
+}
+
+function updateSliderBg(el){
+  const min=+el.min, max=+el.max, val=+el.value;
+  const pct=((val-min)/(max-min)*100)+'%';
+  el.style.setProperty('--pct',pct);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// VIEW MANAGEMENT
+// ══════════════════════════════════════════════════════════════════
+function showView(name){
+  S.currentView=name;
+  document.querySelectorAll('.view').forEach(el=>{
+    el.classList.toggle('active', el.id==='view-'+name);
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════
+// SCAN
+// ══════════════════════════════════════════════════════════════════
+function getParams(){
+  const sources=[...document.querySelectorAll('.checkbox-item input:checked')].map(c=>c.value);
+  const rawTickers=document.getElementById('txt-tickers').value;
+  const tickers=rawTickers.split(/[\s,;\n]+/).map(t=>t.trim().toUpperCase()).filter(Boolean);
+  return {
+    profile: document.getElementById('sel-profile').value,
+    sources: sources.length?sources:['growth'],
+    top_n: +document.getElementById('sl-topn').value,
+    min_score: +document.getElementById('sl-minscore').value,
+    tickers,
+  };
+}
+
+function startScan(){
+  S.selected.clear();
+  S.results=[];
+  updateSelCount();
+  showView('scanning');
+  document.getElementById('scan-log').innerHTML='';
+  document.getElementById('progress-bar').style.width='0%';
+  document.getElementById('progress-pct').textContent='0';
+  document.getElementById('progress-count').textContent='0 / 0 tickers';
+  document.getElementById('progress-ticker-label').textContent='–';
+  document.getElementById('scan-status-msg').textContent='Iniciando...';
+  document.getElementById('btn-scan').disabled=true;
+  S.scanStartTime=Date.now();
+
+  if(S.eventSource){ S.eventSource.close(); }
+  connectSSE();
+
+  fetch('/api/scan',{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(getParams()),
+  }).then(r=>r.json()).then(d=>{
+    if(d.error) showError(d.error);
+  }).catch(e=>showError(e.message));
+}
+
+function connectSSE(){
+  S.eventSource=new EventSource('/api/scan/stream');
+  S.eventSource.onmessage=handleSSE;
+  S.eventSource.onerror=()=>{};
+}
+
+function handleSSE(ev){
+  let data;
+  try{ data=JSON.parse(ev.data); }catch(e){ return; }
+
+  if(data.type==='ping') return;
+
+  if(data.type==='status'){
+    document.getElementById('scan-status-msg').textContent=data.message;
+  }
+  else if(data.type==='progress'){
+    document.getElementById('progress-bar').style.width=data.pct+'%';
+    document.getElementById('progress-pct').textContent=data.pct.toFixed(0);
+    document.getElementById('progress-count').textContent=`${data.current} / ${data.total} tickers`;
+    document.getElementById('progress-ticker-label').textContent=data.ticker;
+    // ETA
+    const elapsed=(Date.now()-S.scanStartTime)/1000;
+    const rate=data.current/elapsed;
+    const remaining=rate>0?(data.total-data.current)/rate:0;
+    document.getElementById('progress-eta').textContent=remaining>0?`~${Math.ceil(remaining)}s restantes`:'';
+    addLogLine(data.ticker, null, '⏳');
+  }
+  else if(data.type==='done'){
+    S.eventSource.close();
+    document.getElementById('btn-scan').disabled=false;
+    fetch('/api/scan/results').then(r=>r.json()).then(d=>{
+      if(d.results){ S.results=d.results; renderResults(); showView('results'); }
+    });
+    toast(`✅ Scan completo: ${data.count} tickers analizados`,'success');
+  }
+  else if(data.type==='error'){
+    S.eventSource.close();
+    document.getElementById('btn-scan').disabled=false;
+    showView('welcome');
+    toast('❌ Error: '+data.message,'error');
+  }
+}
+
+function addLogLine(ticker, score, icon){
+  const log=document.getElementById('scan-log');
+  // Update existing line if ticker matches
+  const existing=log.querySelector(`[data-ticker="${ticker}"]`);
+  if(existing){ existing.remove(); }
+  const line=document.createElement('div');
+  line.className='log-line';
+  line.dataset.ticker=ticker;
+  const cls=score==null?'':getScoreClass(score);
+  line.innerHTML=`<span style="color:var(--muted)">${icon||'→'}</span>
+    <span style="color:var(--blue);font-weight:600">${ticker}</span>
+    ${score!=null?`<span class="log-score ${cls}">${score.toFixed(1)}</span>`:'<span style="color:var(--muted);font-size:.7rem;margin-left:auto">procesando...</span>'}`;
+  log.insertBefore(line, log.firstChild);
+  if(log.children.length>60) log.lastChild.remove();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// RESULTS TABLE
+// ══════════════════════════════════════════════════════════════════
+function renderResults(){
+  const data=[...S.results].sort((a,b)=>S.sortDir*(b[S.sortCol]-a[S.sortCol]||0));
+  const tbody=document.getElementById('results-tbody');
+  tbody.innerHTML='';
+  data.forEach((row,i)=>{
+    const rank=i+1;
+    const medal=rank===1?'🥇':rank===2?'🥈':rank===3?'🥉':rank;
+    const score=+(row.bargain_score||0);
+    const cls=getClassInfo(row.classification);
+    const checked=S.selected.has(row.ticker);
+    const tr=document.createElement('tr');
+    tr.dataset.ticker=row.ticker;
+    if(checked) tr.classList.add('selected-row');
+    const dimCell=(key,max)=>`<td class="dim-clickable" data-dim="${key}" style="text-align:center;cursor:pointer" title="Click para explorar dimensión">
+        <small style="color:${dimColor(row[key],max)};font-family:JetBrains Mono,monospace">${fmtDim(row[key])}</small>
+      </td>`;
+    tr.innerHTML=`
+      <td class="td-check"><input type="checkbox" onchange="toggleTicker('${row.ticker}',this)" ${checked?'checked':''}></td>
+      <td class="td-rank">${typeof medal==='number'?medal:`<span class="medal">${medal}</span>`}</td>
+      <td class="td-ticker ticker-clickable" style="cursor:pointer" title="Click para ver análisis completo">${row.ticker} <i class="fa-solid fa-up-right-from-square" style="font-size:.6rem;opacity:.5"></i></td>
+      <td class="td-sector" title="${row.sector||''}"><div style="max-width:110px;overflow:hidden;text-overflow:ellipsis">${row.sector||'–'}</div></td>
+      <td class="td-score">
+        <span class="score-num" style="color:${getScoreColor(score)}">${score.toFixed(1)}</span>
+        <div class="score-bar" style="width:${score}%;background:${getScoreColor(score)}"></div>
+      </td>
+      <td class="td-class"><span class="badge ${cls.badgeCls}">${row.classification||'–'}</span></td>
+      ${dimCell('d1_valuation',20)}
+      ${dimCell('d2_quality',20)}
+      ${dimCell('d3_safety',15)}
+      ${dimCell('d4_momentum',25)}
+      ${dimCell('d5_catalysts',25)}
+      ${dimCell('d6_volatility',10)}
+      <td class="td-price">${row.current_price!=null?'$'+fmtNum(row.current_price):'–'}</td>
+    `;
+    tr.addEventListener('click',e=>{
+      if(e.target.tagName==='INPUT') return;
+      const dimCell=e.target.closest('.dim-clickable');
+      if(dimCell){ showDimensionDetail(dimCell.dataset.dim); return; }
+      const tk=e.target.closest('.ticker-clickable');
+      if(tk){ showTickerFull(row.ticker); return; }
+      showTickerDetail(row);
+    });
+    tbody.appendChild(tr);
+  });
+  // Update log with scores
+  S.results.forEach(r=>{ if(r.bargain_score) addLogLine(r.ticker,r.bargain_score,'✓'); });
+  // Info
+  document.getElementById('results-info').textContent=`${S.results.length} tickers · ${new Date().toLocaleTimeString('es-CO')}`;
+  updateSelCount();
+}
+
+function sortTable(col){
+  if(S.sortCol===col) S.sortDir*=-1;
+  else{ S.sortCol=col; S.sortDir=-1; }
+  document.querySelectorAll('thead th').forEach(th=>{
+    th.classList.remove('sorted-asc','sorted-desc');
+  });
+  renderResults();
+}
+
+function fmtDim(v){ return v!=null?v.toFixed(1):'–'; }
+function fmtNum(v){ return v>=1000?v.toFixed(0):v.toFixed(2); }
+
+function getScoreColor(s){
+  if(s>=80) return '#ffd700';
+  if(s>=65) return '#3fb950';
+  if(s>=50) return '#58a6ff';
+  if(s>=35) return '#8b949e';
+  return '#f85149';
+}
+function getScoreClass(s){
+  if(s>=80) return 'score-premium';
+  if(s>=65) return 'score-ganga';
+  if(s>=50) return 'score-watch';
+  if(s>=35) return 'score-hold';
+  return 'score-discard';
+}
+function dimColor(v,max){
+  if(v==null) return 'var(--muted)';
+  const pct=v/max;
+  if(pct>=.75) return '#3fb950';
+  if(pct>=.5) return '#58a6ff';
+  if(pct>=.25) return '#d29922';
+  return '#f85149';
+}
+function getClassInfo(cls){
+  if(!cls) return{badgeCls:'badge-hold'};
+  const c=cls.toUpperCase();
+  if(c.includes('PREMIUM')) return{badgeCls:'badge-premium'};
+  if(c.includes('GANGA')) return{badgeCls:'badge-ganga'};
+  if(c.includes('WATCH')) return{badgeCls:'badge-watch'};
+  if(c.includes('HOLD')) return{badgeCls:'badge-hold'};
+  return{badgeCls:'badge-discard'};
+}
+
+// ── SELECTION ──
+function toggleTicker(ticker,chk){
+  if(chk.checked) S.selected.add(ticker);
+  else S.selected.delete(ticker);
+  const tr=document.querySelector(`tr[data-ticker="${ticker}"]`);
+  if(tr) tr.classList.toggle('selected-row',chk.checked);
+  updateSelCount();
+}
+function toggleAll(chkAll){
+  const all=document.querySelectorAll('#results-tbody input[type=checkbox]');
+  all.forEach(c=>{
+    c.checked=chkAll.checked;
+    const t=c.closest('tr').dataset.ticker;
+    if(chkAll.checked) S.selected.add(t);
+    else S.selected.delete(t);
+    c.closest('tr').classList.toggle('selected-row',chkAll.checked);
+  });
+  updateSelCount();
+}
+function updateSelCount(){
+  const n=S.selected.size;
+  document.getElementById('sel-count-badge').textContent=`${n} seleccionado${n!==1?'s':''}`;
+  const hasSel=n>0;
+  document.getElementById('btn-proj').disabled=!hasSel;
+  document.getElementById('btn-bt').disabled=!hasSel;
+  document.getElementById('btn-excel').disabled=!hasSel;
+}
+
+// ── TICKER DETAIL ──
+function showTickerDetail(row){
+  const panel=document.getElementById('detail-panel');
+  const dims=[
+    {key:'d1_valuation',label:'Valuación',max:40},
+    {key:'d2_quality',label:'Calidad',max:20},
+    {key:'d3_safety',label:'Seguridad',max:15},
+    {key:'d4_momentum',label:'Momentum',max:25},
+    {key:'d5_catalysts',label:'Catalizadores',max:25},
+    {key:'d6_volatility',label:'Volatilidad',max:10},
+  ];
+  const dimVals=dims.map(d=>{
+    const max=d.max; const val=row[d.key]||0;
+    return Math.min(100,val/max*100);
+  });
+
+  const indHtml=row.indicator_scores?Object.entries(row.indicator_scores).slice(0,28).map(([k,v])=>`
+    <div class="ind-row">
+      <span class="ind-name">${k.replace(/_/g,' ')}</span>
+      <div class="ind-bar-bg"><div class="ind-bar-fill" style="width:${Math.max(0,+v||0)}%"></div></div>
+      <span class="ind-score" style="color:${v>=66?'var(--green)':v>=33?'var(--amber)':'var(--red)'}">${(+v||0).toFixed(0)}</span>
+    </div>`).join(''):'<div style="color:var(--muted);font-size:.78rem;padding:8px">Sin datos de indicadores</div>';
+
+  panel.innerHTML=`
+    <div class="detail-panel">
+      <div class="detail-header">
+        <div>
+          <span class="detail-ticker">${row.ticker}</span>
+          <span style="margin-left:10px;color:var(--muted);font-size:.8rem">${row.name||''}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="badge ${getClassInfo(row.classification).badgeCls}">${row.classification||'–'}</span>
+          <button onclick="document.getElementById('detail-panel').innerHTML=''" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem">✕</button>
+        </div>
+      </div>
+      <div class="detail-body">
+        <div class="detail-chart"><canvas id="radar-chart"></canvas></div>
+        <div class="detail-indicators">${indHtml}</div>
+      </div>
+    </div>`;
+
+  setTimeout(()=>{
+    const ctx=document.getElementById('radar-chart');
+    if(!ctx) return;
+    new Chart(ctx,{
+      type:'radar',
+      data:{
+        labels:['D1 Valuación','D2 Calidad','D3 Seguridad','D4 Momentum','D5 Catalizadores','D6 Volatilidad'],
+        datasets:[{
+          label:row.ticker,
+          data:dimVals,
+          backgroundColor:'rgba(88,166,255,.15)',
+          borderColor:'#58a6ff',
+          borderWidth:2,
+          pointBackgroundColor:'#58a6ff',
+          pointRadius:4,
+        }]
+      },
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false}},
+        scales:{r:{
+          min:0,max:100,
+          grid:{color:'rgba(48,54,61,.8)'},
+          ticks:{display:false},
+          pointLabels:{color:'#8b949e',font:{size:11}},
+        }},
+      }
+    });
+  },50);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// DIMENSION METADATA
+// ══════════════════════════════════════════════════════════════════
+const DIM_META = {
+  d1_valuation:{
+    label:'D1 — Valuación',icon:'fa-coins',max:40,
+    desc:'Qué tan barata está la empresa en términos de flujo de caja, ganancias, activos y dividendos. Combina el Acquirer\'s Multiple de Carlisle, el Earnings Yield de Greenblatt, P/B, P/FCF, dividend yield y PEG.',
+    indicators:[
+      {key:'acquirers_multiple',label:'Acquirer\'s Multiple (EV/EBITDA)',desc:'Métrica de Tobias Carlisle: más bajo = más barato. <5 históricamente superó al S&P por 10pp/año.',weight:5,dir:'lower_is_better'},
+      {key:'earnings_yield',label:'Earnings Yield (EBITDA/EV)',desc:'Mitad de la Magic Formula de Greenblatt. Más alto = más yield por dólar invertido.',weight:5,dir:'higher_is_better'},
+      {key:'pb_ratio',label:'Price to Book (P/B)',desc:'Precio vs valor contable. <1.5 es barato, <1.0 es ganga en mercados desarrollados.',weight:4,dir:'lower_is_better'},
+      {key:'pfcf_ratio',label:'Price to Free Cash Flow (P/FCF)',desc:'Lo más difícil de manipular contablemente. <15 es sólido, <10 excelente.',weight:5,dir:'lower_is_better'},
+      {key:'dividend_yield',label:'Dividend Yield',desc:'Puede indicar precio deprimido o empresa madura que distribuye.',weight:3,dir:'higher_is_better'},
+      {key:'peg_ratio',label:'PEG Ratio',desc:'P/E ajustado por crecimiento. <1 indica mispricing vs trayectoria de earnings.',weight:3,dir:'lower_is_better'},
+    ]},
+  d2_quality:{
+    label:'D2 — Calidad',icon:'fa-star',max:20,
+    desc:'Calidad del negocio: rentabilidad sobre capital, salud de las 9 señales de Piotroski, márgenes, conversión de utilidad a caja y spread ROIC-WACC.',
+    indicators:[
+      {key:'return_on_capital',label:'Return on Capital',desc:'EBIT / (capital invertido). Métrica central del negocio. >15% es excelente.',weight:5,dir:'higher_is_better'},
+      {key:'piotroski_fscore',label:'Piotroski F-Score',desc:'Checklist de 9 señales contables (rentabilidad, apalancamiento, eficiencia). 8-9 es excelente.',weight:4,dir:'higher_is_better'},
+      {key:'gross_margin',label:'Gross Margin',desc:'Ventaja competitiva. >40% típico de empresas con pricing power.',weight:3,dir:'higher_is_better'},
+      {key:'fcf_to_ni_ratio',label:'FCF / Net Income',desc:'Conversión de utilidad contable a caja real. >1.0 indica reportes "limpios".',weight:4,dir:'higher_is_better'},
+      {key:'roic_wacc_spread',label:'ROIC - WACC Spread',desc:'Creación de valor económico real. >7% implica moats reales.',weight:4,dir:'higher_is_better'},
+    ]},
+  d3_safety:{
+    label:'D3 — Seguridad',icon:'fa-shield',max:15,
+    desc:'Riesgo de quiebra y manipulación contable. Altman Z-Score, Beneish M-Score, apalancamiento y liquidez.',
+    indicators:[
+      {key:'altman_zscore',label:'Altman Z-Score',desc:'Probabilidad de bancarrota. >3 = zona segura, <1.8 = zona de peligro.',weight:5,dir:'higher_is_better'},
+      {key:'beneish_mscore',label:'Beneish M-Score',desc:'Detector de manipulación contable. <-2.22 = probablemente limpio, >-1.78 = red flag.',weight:4,dir:'lower_is_better'},
+      {key:'debt_to_equity',label:'Debt / Equity',desc:'Apalancamiento. <1.0 es saludable; depende mucho del sector.',weight:3,dir:'lower_is_better'},
+      {key:'current_ratio',label:'Current Ratio',desc:'Liquidez de corto plazo. >1.5 es cómodo, >2.0 excelente.',weight:3,dir:'higher_is_better'},
+    ]},
+  d4_momentum:{
+    label:'D4 — Momentum',icon:'fa-rocket',max:25,
+    desc:'Señales técnicas: momentum relativo, posición vs SMA 200, RSI, MACD y drawdown desde máximos. Busca acciones que caen pero muestran signos de estabilización.',
+    indicators:[
+      {key:'momentum_12_1m',label:'Momentum 12-1m',desc:'Retorno últimos 12 meses excluyendo el último mes. Factor clásico de Carhart.',weight:4,dir:'higher_is_better'},
+      {key:'price_vs_sma200',label:'Precio vs SMA 200',desc:'Sweet spot: ligeramente por debajo (-5% a -10%) suele indicar ganga con tendencia.',weight:3,dir:'sweet_spot'},
+      {key:'rsi_14',label:'RSI 14',desc:'Sobreventa técnica. <30 indica exceso vendedor.',weight:3,dir:'lower_is_better'},
+      {key:'macd_crossover',label:'MACD Crossover',desc:'Señal de cambio de tendencia alcista.',weight:2,dir:'higher_is_better'},
+      {key:'drawdown_52w',label:'Drawdown 52 semanas',desc:'Sweet spot: -20% a -35% desde máximo suele ofrecer mejor relación riesgo/retorno.',weight:3,dir:'sweet_spot'},
+    ]},
+  d5_catalysts:{
+    label:'D5 — Catalizadores',icon:'fa-bolt',max:25,
+    desc:'Señales que pueden destrabar el valor: compras de insiders, ownership institucional, short interest y upside vs target de analistas.',
+    indicators:[
+      {key:'insider_buying',label:'Insider Buying',desc:'Número de compras netas de insiders recientes. Señal fuerte cuando ≥3.',weight:4,dir:'higher_is_better'},
+      {key:'institutional_own',label:'Institutional Ownership',desc:'Sweet spot: 50-70%. Muy bajo implica poco interés; muy alto, saturación.',weight:4,dir:'sweet_spot'},
+      {key:'short_interest',label:'Short Interest',desc:'Sweet spot: 5-10% del float crea potencial de short squeeze sin ser señal de fraude.',weight:3,dir:'sweet_spot'},
+      {key:'analyst_upside',label:'Analyst Upside',desc:'(target mediano / precio) - 1. >15% indica consenso de upside significativo.',weight:4,dir:'higher_is_better'},
+    ]},
+  d6_volatility:{
+    label:'D6 — Volatilidad & Payout',icon:'fa-chart-area',max:10,
+    desc:'Estabilidad del precio + generosidad con accionistas. Vol 36m, beta y net payout yield (dividendos + buybacks).',
+    indicators:[
+      {key:'volatility_36m',label:'Volatilidad 36m',desc:'Desviación estándar anualizada. <25% indica estabilidad.',weight:4,dir:'lower_is_better'},
+      {key:'beta',label:'Beta',desc:'Sensibilidad al mercado. Sweet spot 0.75-1.0: participa del alza sin amplificar caídas.',weight:3,dir:'sweet_spot'},
+      {key:'net_payout_yield',label:'Net Payout Yield',desc:'(dividendos + buybacks) / market cap. >3% indica capital disciplinado.',weight:3,dir:'higher_is_better'},
+    ]},
+};
+
+// ══════════════════════════════════════════════════════════════════
+// DIMENSION DETAIL VIEW
+// ══════════════════════════════════════════════════════════════════
+function showDimensionDetail(dimKey){
+  const meta=DIM_META[dimKey];
+  if(!meta){ toast('Dimensión desconocida','error'); return; }
+  if(!S.results.length){ toast('Corre un scan primero','error'); return; }
+
+  showView('dimension');
+
+  // Stats
+  const vals=S.results.map(r=>+(r[dimKey]||0)).filter(v=>!isNaN(v));
+  const avg=vals.reduce((a,b)=>a+b,0)/(vals.length||1);
+  const max=Math.max(...vals,0);
+  const min=Math.min(...vals,0);
+  const pctOfMax=max>0?(avg/meta.max*100).toFixed(0):'0';
+
+  // Top 10 tickers por dimensión
+  const sorted=[...S.results].sort((a,b)=>(b[dimKey]||0)-(a[dimKey]||0));
+  const top10=sorted.slice(0,10);
+  const bottom5=sorted.slice(-5).reverse();
+
+  const indRows=meta.indicators.map(ind=>`
+    <div class="dim-ind-item">
+      <div class="dim-ind-item-head">
+        <span class="dim-ind-item-name">${ind.label}</span>
+        <span class="dim-ind-item-weight">peso ${ind.weight} · ${ind.dir.replace(/_/g,' ')}</span>
+      </div>
+      <div class="dim-ind-item-desc">${ind.desc}</div>
+    </div>`).join('');
+
+  const topRows=top10.map((r,i)=>{
+    const sc=+(r[dimKey]||0);
+    const pct=sc/meta.max*100;
+    return `<tr style="cursor:pointer" onclick="showTickerFull('${r.ticker}')">
+      <td style="width:30px;color:var(--muted);font-family:JetBrains Mono,monospace">${i+1}</td>
+      <td style="font-family:JetBrains Mono,monospace;font-weight:600;color:var(--blue)">${r.ticker}</td>
+      <td style="color:var(--muted);font-size:.78rem">${r.sector||'–'}</td>
+      <td style="font-family:JetBrains Mono,monospace;font-weight:600">${sc.toFixed(2)} / ${meta.max}</td>
+      <td><div class="perf-bar" style="width:${Math.min(100,pct)}%;background:${dimColor(sc,meta.max)}"></div></td>
+      <td style="font-family:JetBrains Mono,monospace;color:var(--muted);font-size:.78rem">BS ${(+r.bargain_score||0).toFixed(1)}</td>
+    </tr>`;
+  }).join('');
+
+  const bottomRows=bottom5.map(r=>{
+    const sc=+(r[dimKey]||0);
+    const pct=sc/meta.max*100;
+    return `<tr style="cursor:pointer" onclick="showTickerFull('${r.ticker}')">
+      <td style="font-family:JetBrains Mono,monospace;font-weight:600;color:var(--blue)">${r.ticker}</td>
+      <td style="color:var(--muted);font-size:.78rem">${r.sector||'–'}</td>
+      <td style="font-family:JetBrains Mono,monospace;color:var(--red)">${sc.toFixed(2)}</td>
+      <td><div class="perf-bar" style="width:${Math.max(5,pct)}%;background:var(--red)"></div></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('dimension-detail-content').innerHTML=`
+    <div class="dim-header-card">
+      <div class="dim-header-title"><i class="fa-solid ${meta.icon}" style="color:var(--blue)"></i> ${meta.label}</div>
+      <div class="dim-header-desc">${meta.desc}</div>
+      <div class="dim-stats-row">
+        <div class="dim-stat-box"><div class="dim-stat-box-label">Puntos máximos</div><div class="dim-stat-box-val">${meta.max}</div></div>
+        <div class="dim-stat-box"><div class="dim-stat-box-label">Promedio (universo)</div><div class="dim-stat-box-val m-blue">${avg.toFixed(2)}</div></div>
+        <div class="dim-stat-box"><div class="dim-stat-box-label">Mejor score</div><div class="dim-stat-box-val m-green">${max.toFixed(2)}</div></div>
+        <div class="dim-stat-box"><div class="dim-stat-box-label">Peor score</div><div class="dim-stat-box-val m-red">${min.toFixed(2)}</div></div>
+        <div class="dim-stat-box"><div class="dim-stat-box-label">% del techo</div><div class="dim-stat-box-val m-violet">${pctOfMax}%</div></div>
+        <div class="dim-stat-box"><div class="dim-stat-box-label">N tickers</div><div class="dim-stat-box-val">${vals.length}</div></div>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <h3><i class="fa-solid fa-chart-column fa-xs" style="color:var(--blue)"></i> Distribución del score ${dimKey.toUpperCase()} en el universo</h3>
+      <div class="chart-wrap"><canvas id="dim-hist-chart"></canvas></div>
+    </div>
+
+    <div class="section-title"><i class="fa-solid fa-trophy"></i> Top 10 por ${meta.label}</div>
+    <div class="perf-table-wrap" style="margin-bottom:20px">
+      <table class="perf-table">
+        <thead><tr><th>#</th><th>Ticker</th><th>Sector</th><th>Score</th><th>Barra</th><th>BS</th></tr></thead>
+        <tbody>${topRows}</tbody>
+      </table>
+    </div>
+
+    <div class="section-title"><i class="fa-solid fa-triangle-exclamation"></i> Bottom 5 (oportunidad de mejora)</div>
+    <div class="perf-table-wrap" style="margin-bottom:20px">
+      <table class="perf-table">
+        <thead><tr><th>Ticker</th><th>Sector</th><th>Score</th><th>Barra</th></tr></thead>
+        <tbody>${bottomRows}</tbody>
+      </table>
+    </div>
+
+    <div class="section-title"><i class="fa-solid fa-list"></i> Indicadores que componen la dimensión</div>
+    <div class="dim-ind-list">${indRows}</div>
+  `;
+
+  // Histograma
+  setTimeout(()=>{
+    const ctx=document.getElementById('dim-hist-chart');
+    if(!ctx) return;
+    const nBins=10;
+    const binSize=meta.max/nBins;
+    const bins=new Array(nBins).fill(0);
+    vals.forEach(v=>{
+      const idx=Math.min(nBins-1,Math.max(0,Math.floor(v/binSize)));
+      bins[idx]++;
+    });
+    const labels=bins.map((_,i)=>`${(i*binSize).toFixed(1)}-${((i+1)*binSize).toFixed(1)}`);
+    const colors=bins.map((_,i)=>{
+      const midPct=((i+.5)/nBins);
+      if(midPct>=.75) return '#3fb950';
+      if(midPct>=.5) return '#58a6ff';
+      if(midPct>=.25) return '#d29922';
+      return '#f85149';
+    });
+    new Chart(ctx,{
+      type:'bar',
+      data:{labels,datasets:[{label:'# tickers',data:bins,backgroundColor:colors,borderRadius:4}]},
+      options:{
+        responsive:true,maintainAspectRatio:false,
+        plugins:{legend:{display:false},tooltip:{callbacks:{title:c=>`Score ${c[0].label}`}}},
+        scales:{
+          x:{ticks:{color:'#8b949e',font:{size:9}},grid:{display:false}},
+          y:{ticks:{color:'#8b949e',stepSize:1},grid:{color:'rgba(48,54,61,.5)'}},
+        }
+      }
+    });
+  },50);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// TICKER FULL DETAIL VIEW
+// ══════════════════════════════════════════════════════════════════
+function showTickerFull(ticker){
+  showView('ticker');
+  const container=document.getElementById('ticker-detail-content');
+  container.innerHTML=`<div style="text-align:center;padding:60px;color:var(--muted)">
+    <div class="spinner" style="margin:0 auto 16px"></div>
+    Cargando datos completos de <b>${ticker}</b>...
+  </div>`;
+
+  fetch(`/api/ticker/${ticker}/info`).then(r=>r.json()).then(data=>{
+    renderTickerFull(ticker,data);
+  }).catch(e=>{
+    container.innerHTML=`<div class="alert alert-error">Error cargando ${ticker}: ${e.message}</div>`;
+  });
+}
+
+function fmtUSD(v){ if(v==null||isNaN(v)) return '–'; if(Math.abs(v)>=1e12) return '$'+(v/1e12).toFixed(2)+'T'; if(Math.abs(v)>=1e9) return '$'+(v/1e9).toFixed(2)+'B'; if(Math.abs(v)>=1e6) return '$'+(v/1e6).toFixed(2)+'M'; return '$'+fmtNum(v); }
+function fmtPct(v){ if(v==null||isNaN(v)) return '–'; return (v*100).toFixed(2)+'%'; }
+function fmtRaw(v){ if(v==null||isNaN(v)) return '–'; if(typeof v!=='number') return v; return Math.abs(v)<10?v.toFixed(3):fmtNum(v); }
+
+function renderTickerFull(ticker,data){
+  const info=data.info||{};
+  const scan=data.scan||null;
+  const prices=data.prices||{dates:[],close:[]};
+
+  const currPrice=info.currentPrice||info.regularMarketPrice||(scan&&scan.current_price)||(prices.close.length?prices.close[prices.close.length-1]:null);
+  const targetPrice=info.targetMeanPrice||info.targetMedianPrice;
+  const upside=(targetPrice&&currPrice)?(targetPrice/currPrice-1):null;
+
+  const cls=scan?getClassInfo(scan.classification):{badgeCls:'badge-hold'};
+  const score=scan?+(scan.bargain_score||0):null;
+
+  const container=document.getElementById('ticker-detail-content');
+  container.innerHTML=`
+    <div class="td-header">
+      <div>
+        <div class="td-symbol">${ticker}</div>
+        <div class="td-name">${info.longName||info.shortName||''}</div>
+        <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          ${info.sector?`<span class="tag">${info.sector}</span>`:''}
+          ${info.industry?`<span class="tag">${info.industry}</span>`:''}
+          ${info.country?`<span class="tag">${info.country}</span>`:''}
+          ${scan?`<span class="badge ${cls.badgeCls}">${scan.classification||'–'}</span>`:''}
+        </div>
+      </div>
+      <div class="td-meta">
+        <div class="td-meta-item">
+          <div class="td-meta-label">Precio</div>
+          <div class="td-meta-val">${currPrice?'$'+fmtNum(currPrice):'–'}</div>
+        </div>
+        ${score!=null?`<div class="td-meta-item">
+          <div class="td-meta-label">Bargain Score</div>
+          <div class="td-meta-val" style="color:${getScoreColor(score)}">${score.toFixed(1)}</div>
+        </div>`:''}
+        ${targetPrice?`<div class="td-meta-item">
+          <div class="td-meta-label">Target analistas</div>
+          <div class="td-meta-val" style="color:${(upside||0)>=0?'var(--green)':'var(--red)'}">$${fmtNum(targetPrice)} ${upside!=null?'('+fmtRet(upside*100)+')':''}</div>
+        </div>`:''}
+        <div class="td-meta-item">
+          <div class="td-meta-label">Market Cap</div>
+          <div class="td-meta-val">${fmtUSD(info.marketCap)}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="td-tabs">
+      <button class="td-tab active" onclick="tdTab(this,'overview')">Resumen</button>
+      <button class="td-tab" onclick="tdTab(this,'fundamentals')">Fundamentales</button>
+      <button class="td-tab" onclick="tdTab(this,'indicators')">Indicadores (${scan?28:0})</button>
+      <button class="td-tab" onclick="tdTab(this,'price')">Precio</button>
+      <button class="td-tab" onclick="tdTab(this,'about')">Empresa</button>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div class="td-panel active" id="td-overview">
+      ${renderOverviewPanel(info,scan,currPrice,upside)}
+    </div>
+
+    <!-- FUNDAMENTALS -->
+    <div class="td-panel" id="td-fundamentals">
+      ${renderFundamentalsPanel(info)}
+    </div>
+
+    <!-- INDICATORS -->
+    <div class="td-panel" id="td-indicators">
+      ${renderIndicatorsPanel(scan)}
+    </div>
+
+    <!-- PRICE -->
+    <div class="td-panel" id="td-price">
+      <div class="price-chart-card">
+        <h3 style="font-size:.88rem;color:var(--muted);margin-bottom:12px">Precio últimos 12 meses</h3>
+        <div style="height:290px"><canvas id="td-price-chart"></canvas></div>
+      </div>
+      <div class="td-grid">
+        <div class="td-card">
+          <h4>Rango 52 semanas</h4>
+          <div class="td-fact"><span class="td-fact-label">Mínimo</span><span class="td-fact-val">${info.fiftyTwoWeekLow?'$'+fmtNum(info.fiftyTwoWeekLow):'–'}</span></div>
+          <div class="td-fact"><span class="td-fact-label">Máximo</span><span class="td-fact-val">${info.fiftyTwoWeekHigh?'$'+fmtNum(info.fiftyTwoWeekHigh):'–'}</span></div>
+          <div class="td-fact"><span class="td-fact-label">Desde máximo</span><span class="td-fact-val" style="color:${(info.fiftyTwoWeekHigh&&currPrice&&currPrice<info.fiftyTwoWeekHigh)?'var(--red)':'var(--green)'}">${info.fiftyTwoWeekHigh&&currPrice?fmtRet((currPrice/info.fiftyTwoWeekHigh-1)*100):'–'}</span></div>
+        </div>
+        <div class="td-card">
+          <h4>Volatilidad & Beta</h4>
+          <div class="td-fact"><span class="td-fact-label">Beta (5y)</span><span class="td-fact-val">${info.beta?info.beta.toFixed(2):'–'}</span></div>
+          <div class="td-fact"><span class="td-fact-label">Volumen promedio</span><span class="td-fact-val">${info.averageVolume?(info.averageVolume/1e6).toFixed(1)+'M':'–'}</span></div>
+          <div class="td-fact"><span class="td-fact-label">SMA 50</span><span class="td-fact-val">${info.fiftyDayAverage?'$'+fmtNum(info.fiftyDayAverage):'–'}</span></div>
+          <div class="td-fact"><span class="td-fact-label">SMA 200</span><span class="td-fact-val">${info.twoHundredDayAverage?'$'+fmtNum(info.twoHundredDayAverage):'–'}</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABOUT -->
+    <div class="td-panel" id="td-about">
+      <div class="td-desc">${info.longBusinessSummary||'Sin descripción disponible.'}</div>
+      <div class="td-grid">
+        <div class="td-card">
+          <h4>Identidad</h4>
+          <div class="td-fact"><span class="td-fact-label">Nombre</span><span class="td-fact-val">${info.longName||'–'}</span></div>
+          <div class="td-fact"><span class="td-fact-label">Exchange</span><span class="td-fact-val">${info.exchange||info.fullExchangeName||'–'}</span></div>
+          <div class="td-fact"><span class="td-fact-label">Moneda</span><span class="td-fact-val">${info.currency||'–'}</span></div>
+          <div class="td-fact"><span class="td-fact-label">País</span><span class="td-fact-val">${info.country||'–'}</span></div>
+        </div>
+        <div class="td-card">
+          <h4>Personal & Operaciones</h4>
+          <div class="td-fact"><span class="td-fact-label">Empleados</span><span class="td-fact-val">${info.fullTimeEmployees?info.fullTimeEmployees.toLocaleString():'–'}</span></div>
+          <div class="td-fact"><span class="td-fact-label">Sector</span><span class="td-fact-val">${info.sector||'–'}</span></div>
+          <div class="td-fact"><span class="td-fact-label">Industria</span><span class="td-fact-val">${info.industry||'–'}</span></div>
+          <div class="td-fact"><span class="td-fact-label">Sitio web</span><span class="td-fact-val">${info.website?`<a href="${info.website}" target="_blank" style="color:var(--blue)">${info.website.replace(/^https?:\/\//,'')}</a>`:'–'}</span></div>
+        </div>
+        <div class="td-card">
+          <h4>Analistas</h4>
+          <div class="td-fact"><span class="td-fact-label">Recomendación</span><span class="td-fact-val">${info.recommendationKey||'–'}</span></div>
+          <div class="td-fact"><span class="td-fact-label">N° analistas</span><span class="td-fact-val">${info.numberOfAnalystOpinions||'–'}</span></div>
+          <div class="td-fact"><span class="td-fact-label">Target mediano</span><span class="td-fact-val">${info.targetMedianPrice?'$'+fmtNum(info.targetMedianPrice):'–'}</span></div>
+          <div class="td-fact"><span class="td-fact-label">Target promedio</span><span class="td-fact-val">${info.targetMeanPrice?'$'+fmtNum(info.targetMeanPrice):'–'}</span></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Renderizar gráfica de precio
+  setTimeout(()=>{
+    const ctx=document.getElementById('td-price-chart');
+    if(ctx&&prices.dates.length){
+      new Chart(ctx,{
+        type:'line',
+        data:{
+          labels:prices.dates,
+          datasets:[{label:ticker,data:prices.close,borderColor:'#58a6ff',backgroundColor:'rgba(88,166,255,.1)',borderWidth:2,pointRadius:0,fill:true,tension:.2}]
+        },
+        options:{
+          responsive:true,maintainAspectRatio:false,
+          plugins:{legend:{display:false}},
+          scales:{
+            x:{ticks:{color:'#8b949e',maxTicksLimit:8,maxRotation:0},grid:{color:'rgba(48,54,61,.5)'}},
+            y:{ticks:{color:'#8b949e',callback:v=>'$'+v.toFixed(0)},grid:{color:'rgba(48,54,61,.5)'}},
+          }
+        }
+      });
+    }
+    // Render radar si hay scan
+    const rCtx=document.getElementById('td-radar');
+    if(rCtx&&scan){
+      const dims=['d1_valuation','d2_quality','d3_safety','d4_momentum','d5_catalysts','d6_volatility'];
+      const maxes=[40,20,15,25,25,10];
+      const dimVals=dims.map((k,i)=>Math.min(100,(+scan[k]||0)/maxes[i]*100));
+      new Chart(rCtx,{
+        type:'radar',
+        data:{labels:['D1 Valuación','D2 Calidad','D3 Seguridad','D4 Momentum','D5 Catalizad.','D6 Volatil.'],
+              datasets:[{label:ticker,data:dimVals,backgroundColor:'rgba(88,166,255,.15)',borderColor:'#58a6ff',borderWidth:2,pointBackgroundColor:'#58a6ff',pointRadius:4}]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+          scales:{r:{min:0,max:100,grid:{color:'rgba(48,54,61,.8)'},ticks:{display:false},pointLabels:{color:'#8b949e',font:{size:10}}}}}
+      });
+    }
+  },80);
+}
+
+function tdTab(btn,panel){
+  document.querySelectorAll('.td-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.td-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('td-'+panel).classList.add('active');
+}
+
+function renderOverviewPanel(info,scan,currPrice,upside){
+  const dims=[
+    {key:'d1_valuation',label:'Valuación',max:40,color:'#58a6ff'},
+    {key:'d2_quality',label:'Calidad',max:20,color:'#a371f7'},
+    {key:'d3_safety',label:'Seguridad',max:15,color:'#3fb950'},
+    {key:'d4_momentum',label:'Momentum',max:25,color:'#f0883e'},
+    {key:'d5_catalysts',label:'Catalizadores',max:25,color:'#d29922'},
+    {key:'d6_volatility',label:'Volatilidad',max:10,color:'#f85149'},
+  ];
+  const dimRows=scan?dims.map(d=>{
+    const v=+(scan[d.key]||0);
+    const pct=Math.min(100,v/d.max*100);
+    return `<div style="display:flex;align-items:center;gap:10px;padding:6px 0;cursor:pointer" onclick="showDimensionDetail('${d.key}')">
+      <div style="width:110px;font-size:.82rem">${d.label}</div>
+      <div style="flex:1;height:8px;background:var(--border);border-radius:4px;overflow:hidden">
+        <div style="width:${pct}%;height:100%;background:${d.color};border-radius:4px"></div>
+      </div>
+      <div style="width:70px;text-align:right;font-family:JetBrains Mono,monospace;font-weight:600;font-size:.82rem">${v.toFixed(2)} / ${d.max}</div>
+      <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:.7rem;color:var(--muted)"></i>
+    </div>`;
+  }).join(''):'<div style="color:var(--muted);text-align:center;padding:20px">No hay datos del último scan. Ejecuta un scan para ver los scores dimensionales.</div>';
+
+  const notes=(scan&&scan.override_notes)?`<div class="alert alert-info"><i class="fa-solid fa-info-circle"></i><div>${scan.override_notes}</div></div>`:'';
+
+  return `
+    ${notes}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="td-card" style="padding:18px 20px">
+        <h4>Desglose por dimensión (click para profundizar)</h4>
+        <div style="margin-top:8px">${dimRows}</div>
+      </div>
+      <div class="td-card" style="padding:18px 20px;height:340px">
+        <h4>Radar dimensional</h4>
+        ${scan?'<div style="height:290px"><canvas id="td-radar"></canvas></div>':'<div style="color:var(--muted);padding:40px;text-align:center">Sin scan disponible</div>'}
+      </div>
+    </div>
+    <div class="td-grid" style="margin-top:12px">
+      <div class="td-card">
+        <h4>Valuación rápida</h4>
+        <div class="td-fact"><span class="td-fact-label">Trailing P/E</span><span class="td-fact-val">${info.trailingPE?info.trailingPE.toFixed(2):'–'}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Forward P/E</span><span class="td-fact-val">${info.forwardPE?info.forwardPE.toFixed(2):'–'}</span></div>
+        <div class="td-fact"><span class="td-fact-label">PEG</span><span class="td-fact-val">${info.trailingPegRatio?info.trailingPegRatio.toFixed(2):(info.pegRatio?info.pegRatio.toFixed(2):'–')}</span></div>
+        <div class="td-fact"><span class="td-fact-label">P/B</span><span class="td-fact-val">${info.priceToBook?info.priceToBook.toFixed(2):'–'}</span></div>
+        <div class="td-fact"><span class="td-fact-label">P/S</span><span class="td-fact-val">${info.priceToSalesTrailing12Months?info.priceToSalesTrailing12Months.toFixed(2):'–'}</span></div>
+        <div class="td-fact"><span class="td-fact-label">EV/EBITDA</span><span class="td-fact-val">${info.enterpriseToEbitda?info.enterpriseToEbitda.toFixed(2):'–'}</span></div>
+      </div>
+      <div class="td-card">
+        <h4>Rentabilidad</h4>
+        <div class="td-fact"><span class="td-fact-label">Margen bruto</span><span class="td-fact-val">${fmtPct(info.grossMargins)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Margen operativo</span><span class="td-fact-val">${fmtPct(info.operatingMargins)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Margen neto</span><span class="td-fact-val">${fmtPct(info.profitMargins)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">ROE</span><span class="td-fact-val">${fmtPct(info.returnOnEquity)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">ROA</span><span class="td-fact-val">${fmtPct(info.returnOnAssets)}</span></div>
+      </div>
+      <div class="td-card">
+        <h4>Crecimiento & Dividendos</h4>
+        <div class="td-fact"><span class="td-fact-label">Revenue Growth</span><span class="td-fact-val" style="color:${(info.revenueGrowth||0)>=0?'var(--green)':'var(--red)'}">${fmtPct(info.revenueGrowth)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Earnings Growth</span><span class="td-fact-val" style="color:${(info.earningsGrowth||0)>=0?'var(--green)':'var(--red)'}">${fmtPct(info.earningsGrowth)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Dividend Yield</span><span class="td-fact-val">${fmtPct(info.dividendYield)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Dividend Rate</span><span class="td-fact-val">${info.dividendRate?'$'+fmtNum(info.dividendRate):'–'}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Payout Ratio</span><span class="td-fact-val">${fmtPct(info.payoutRatio)}</span></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderFundamentalsPanel(info){
+  return `
+    <div class="td-grid">
+      <div class="td-card">
+        <h4>Income Statement</h4>
+        <div class="td-fact"><span class="td-fact-label">Revenue TTM</span><span class="td-fact-val">${fmtUSD(info.totalRevenue)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Gross Profit</span><span class="td-fact-val">${fmtUSD(info.grossProfits)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">EBITDA</span><span class="td-fact-val">${fmtUSD(info.ebitda)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Net Income</span><span class="td-fact-val">${fmtUSD(info.netIncomeToCommon)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">EPS (trailing)</span><span class="td-fact-val">${info.trailingEps?'$'+info.trailingEps.toFixed(2):'–'}</span></div>
+        <div class="td-fact"><span class="td-fact-label">EPS (forward)</span><span class="td-fact-val">${info.forwardEps?'$'+info.forwardEps.toFixed(2):'–'}</span></div>
+      </div>
+      <div class="td-card">
+        <h4>Balance Sheet</h4>
+        <div class="td-fact"><span class="td-fact-label">Total Cash</span><span class="td-fact-val">${fmtUSD(info.totalCash)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Total Debt</span><span class="td-fact-val">${fmtUSD(info.totalDebt)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Debt/Equity</span><span class="td-fact-val">${info.debtToEquity?info.debtToEquity.toFixed(2):'–'}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Current Ratio</span><span class="td-fact-val">${info.currentRatio?info.currentRatio.toFixed(2):'–'}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Quick Ratio</span><span class="td-fact-val">${info.quickRatio?info.quickRatio.toFixed(2):'–'}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Book Value/Share</span><span class="td-fact-val">${info.bookValue?'$'+info.bookValue.toFixed(2):'–'}</span></div>
+      </div>
+      <div class="td-card">
+        <h4>Cash Flow</h4>
+        <div class="td-fact"><span class="td-fact-label">Operating CF</span><span class="td-fact-val">${fmtUSD(info.operatingCashflow)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Free Cash Flow</span><span class="td-fact-val">${fmtUSD(info.freeCashflow)}</span></div>
+      </div>
+      <div class="td-card">
+        <h4>Valuation</h4>
+        <div class="td-fact"><span class="td-fact-label">Market Cap</span><span class="td-fact-val">${fmtUSD(info.marketCap)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Enterprise Value</span><span class="td-fact-val">${fmtUSD(info.enterpriseValue)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">EV/Revenue</span><span class="td-fact-val">${info.enterpriseToRevenue?info.enterpriseToRevenue.toFixed(2):'–'}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Shares Outstanding</span><span class="td-fact-val">${info.sharesOutstanding?(info.sharesOutstanding/1e6).toFixed(1)+'M':'–'}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Float</span><span class="td-fact-val">${info.floatShares?(info.floatShares/1e6).toFixed(1)+'M':'–'}</span></div>
+      </div>
+      <div class="td-card">
+        <h4>Ownership</h4>
+        <div class="td-fact"><span class="td-fact-label">% Institucional</span><span class="td-fact-val">${fmtPct(info.heldPercentInstitutions)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">% Insiders</span><span class="td-fact-val">${fmtPct(info.heldPercentInsiders)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Short % Float</span><span class="td-fact-val">${fmtPct(info.shortPercentOfFloat)}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Short Ratio</span><span class="td-fact-val">${info.shortRatio?info.shortRatio.toFixed(2):'–'}</span></div>
+      </div>
+      <div class="td-card">
+        <h4>Calendario</h4>
+        <div class="td-fact"><span class="td-fact-label">Próximo earnings</span><span class="td-fact-val">${info.earningsDate?new Date(info.earningsDate*1000).toLocaleDateString('es-CO'):'–'}</span></div>
+        <div class="td-fact"><span class="td-fact-label">Ex-dividend</span><span class="td-fact-val">${info.exDividendDate?new Date(info.exDividendDate*1000).toLocaleDateString('es-CO'):'–'}</span></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderIndicatorsPanel(scan){
+  if(!scan||!scan.indicator_scores){
+    return '<div style="color:var(--muted);padding:40px;text-align:center">No hay datos de indicadores del último scan. Ejecuta un scan para ver los 28 indicadores.</div>';
+  }
+  const raw=scan.raw_indicators||{};
+  const sc=scan.indicator_scores||{};
+
+  return Object.entries(DIM_META).map(([dimKey,meta])=>{
+    const dimScore=+(scan[dimKey]||0);
+    const rows=meta.indicators.map(ind=>{
+      const rawVal=raw[ind.key];
+      const indSc=+(sc[ind.key]||0);
+      const barColor=indSc>=66?'#3fb950':indSc>=33?'#d29922':'#f85149';
+      return `<div class="dim-ind-row">
+        <div class="dim-ind-name" title="${ind.desc}">${ind.label}</div>
+        <div class="dim-ind-raw">${fmtRaw(rawVal)}</div>
+        <div class="dim-ind-bar"><div class="dim-ind-bar-fill" style="width:${Math.max(0,indSc)}%;background:${barColor}"></div></div>
+        <div class="dim-ind-sc" style="color:${barColor}">${indSc.toFixed(0)}</div>
+      </div>`;
+    }).join('');
+    return `<div class="dim-block">
+      <div class="dim-block-head">
+        <div class="dim-block-title" style="cursor:pointer" onclick="showDimensionDetail('${dimKey}')"><i class="fa-solid ${meta.icon}" style="color:var(--blue)"></i> ${meta.label}</div>
+        <div class="dim-block-score" style="color:${dimColor(dimScore,meta.max)}">${dimScore.toFixed(2)} / ${meta.max}</div>
+      </div>
+      <div style="font-size:.75rem;color:var(--muted);display:grid;grid-template-columns:1fr 80px 1fr 50px;gap:10px;padding-bottom:4px;border-bottom:1px solid var(--subtle);margin-bottom:4px">
+        <div>Indicador</div><div style="text-align:right">Valor crudo</div><div>Score</div><div style="text-align:right">Pts</div>
+      </div>
+      ${rows}
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// BACKTESTING
+// ══════════════════════════════════════════════════════════════════
+function showBacktest(){
+  if(S.selected.size===0){ toast('Selecciona al menos un ticker primero','error'); return; }
+  showView('backtest');
+  document.getElementById('bt-results').style.display='none';
+  document.getElementById('bt-loading').style.display='none';
+}
+
+function setLookback(years,btn){
+  S.lookbackYears=years;
+  document.querySelectorAll('.lookback-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function runBacktest(){
+  const tickers=[...S.selected];
+  if(!tickers.length){ toast('Sin tickers','error'); return; }
+  document.getElementById('bt-loading').style.display='block';
+  document.getElementById('bt-results').style.display='none';
+  document.getElementById('btn-run-bt').disabled=true;
+
+  fetch('/api/backtest',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({tickers, lookback_years:S.lookbackYears}),
+  }).then(r=>r.json()).then(data=>{
+    document.getElementById('bt-loading').style.display='none';
+    document.getElementById('btn-run-bt').disabled=false;
+    if(data.error){ toast('Error: '+data.error,'error'); return; }
+    renderBacktest(data);
+    document.getElementById('bt-results').style.display='block';
+  }).catch(e=>{
+    document.getElementById('bt-loading').style.display='none';
+    document.getElementById('btn-run-bt').disabled=false;
+    toast('Error: '+e.message,'error');
+  });
+}
+
+function renderBacktest(data){
+  const m=data.metrics;
+  const alphaDiff=(m.portfolio_total_return||0)-(m.spy_total_return||0);
+  const metricsHtml=[
+    {label:'Retorno portafolio',val:(m.portfolio_total_return!=null?fmtRet(m.portfolio_total_return):'–'),cls:'m-green',sub:`vs SPY: ${m.spy_total_return!=null?fmtRet(m.spy_total_return):'–'}`},
+    {label:'Alpha total',val:fmtRet(alphaDiff),cls:alphaDiff>=0?'m-green':'m-red',sub:`${m.lookback_years} año${m.lookback_years!==1?'s':''} · ${m.tickers_analyzed} tickers`},
+    {label:'CAGR portafolio',val:m.portfolio_cagr!=null?fmtRet(m.portfolio_cagr):'–',cls:'m-blue',sub:`SPY: ${m.spy_cagr!=null?fmtRet(m.spy_cagr):'–'}`},
+    {label:'Sharpe',val:m.portfolio_sharpe!=null?m.portfolio_sharpe.toFixed(2):'–',cls:'m-violet',sub:`SPY: ${m.spy_sharpe!=null?m.spy_sharpe.toFixed(2):'–'}`},
+    {label:'Sortino',val:m.portfolio_sortino!=null?m.portfolio_sortino.toFixed(2):'–',cls:'m-violet',sub:'portafolio'},
+    {label:'Max drawdown',val:m.portfolio_max_drawdown!=null?fmtRet(m.portfolio_max_drawdown):'–',cls:'m-red',sub:`SPY: ${m.spy_max_drawdown!=null?fmtRet(m.spy_max_drawdown):'–'}`},
+    {label:'Win rate vs SPY',val:m.win_rate_vs_spy!=null?m.win_rate_vs_spy.toFixed(1)+'%':'–',cls:'m-amber',sub:'días ganando al S&P 500'},
+  ].map(c=>`<div class="metric-card"><div class="metric-label">${c.label}</div><div class="metric-value ${c.cls}">${c.val}</div><div class="metric-sub">${c.sub||''}</div></div>`).join('');
+  document.getElementById('bt-metrics').innerHTML=metricsHtml;
+
+  // Equity curve
+  if(S.btChart) S.btChart.destroy();
+  const ctx=document.getElementById('bt-chart');
+  const cd=data.chart_data;
+  S.btChart=new Chart(ctx,{
+    type:'line',
+    data:{
+      labels:cd.dates.filter((_,i)=>i%5===0),
+      datasets:[
+        {label:'Portafolio',data:cd.portfolio.filter((_,i)=>i%5===0),borderColor:'#58a6ff',backgroundColor:'rgba(88,166,255,.1)',borderWidth:2,pointRadius:0,fill:true,tension:.3},
+        {label:'SPY',data:cd.spy.filter((_,i)=>i%5===0),borderColor:'#f0883e',backgroundColor:'rgba(240,136,62,.05)',borderWidth:2,pointRadius:0,fill:true,tension:.3},
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{labels:{color:'#8b949e',font:{size:11}}},
+        tooltip:{mode:'index',intersect:false,callbacks:{label:c=>`${c.dataset.label}: ${c.parsed.y.toFixed(1)}`}},
+      },
+      scales:{
+        x:{ticks:{color:'#8b949e',maxRotation:0,maxTicksLimit:8},grid:{color:'rgba(48,54,61,.5)'}},
+        y:{ticks:{color:'#8b949e',callback:v=>v.toFixed(0)},grid:{color:'rgba(48,54,61,.5)'}},
+      },
+      interaction:{mode:'nearest',axis:'x',intersect:false},
+    }
+  });
+
+  // Ticker table
+  const tbody=document.getElementById('bt-perf-tbody');
+  const maxAbs=Math.max(...data.ticker_performance.map(r=>Math.abs(r.return_pct)));
+  tbody.innerHTML=data.ticker_performance.map(r=>`
+    <tr>
+      <td style="font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--blue)">${r.ticker}</td>
+      <td style="color:${r.return_pct>=0?'var(--green)':'var(--red)'};font-family:'JetBrains Mono',monospace;font-weight:600">${fmtRet(r.return_pct)}</td>
+      <td style="color:${r.vs_spy_pct>=0?'var(--green)':'var(--red)'};font-family:'JetBrains Mono',monospace">${fmtRet(r.vs_spy_pct)}</td>
+      <td>
+        <div class="perf-bar" style="width:${Math.abs(r.return_pct)/maxAbs*100}%;background:${r.return_pct>=0?'var(--green)':'var(--red)'}"></div>
+      </td>
+    </tr>`).join('');
+}
+
+function fmtRet(v){ return (v>=0?'+':'')+v.toFixed(2)+'%'; }
+
+// ══════════════════════════════════════════════════════════════════
+// PROJECTIONS
+// ══════════════════════════════════════════════════════════════════
+function showProjections(){
+  if(S.selected.size===0){ toast('Selecciona al menos un ticker primero','error'); return; }
+  showView('projections');
+  // Populate grid with placeholders
+  const grid=document.getElementById('proj-grid');
+  grid.innerHTML='';
+  [...S.selected].forEach(t=>{
+    grid.innerHTML+=`<div class="proj-card" id="pc-${t}">
+      <div class="proj-card-header">
+        <span class="proj-card-ticker">${t}</span>
+        <span class="tag">Pendiente</span>
+      </div>
+      <div class="proj-loading"><div class="spinner" style="width:24px;height:24px;border-width:2px"></div><small>Listo para generar</small></div>
+    </div>`;
+  });
+  document.getElementById('proj-summary-wrap').style.display='none';
+  document.getElementById('proj-summary-tbody').innerHTML='';
+}
+
+function runProjections(){
+  const tickers=[...S.selected];
+  if(!tickers.length){ toast('Sin tickers','error'); return; }
+  document.getElementById('proj-loading').style.display='block';
+  document.getElementById('proj-content').style.opacity='.4';
+
+  const horizon_months=+document.getElementById('proj-horizon').value;
+  const lookback=document.getElementById('proj-lookback').value;
+  const reversion=document.getElementById('proj-reversion').value;
+  const n_paths=document.getElementById('proj-paths').value;
+
+  document.getElementById('proj-horizon-label').textContent=horizon_months;
+  document.querySelectorAll('.proj-h-label').forEach(e=>e.textContent=horizon_months+'m');
+
+  fetch('/api/projections',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({tickers,lookback:+lookback,reversion:+reversion,n_paths:+n_paths,horizon_months}),
+  }).then(r=>r.json()).then(data=>{
+    document.getElementById('proj-loading').style.display='none';
+    document.getElementById('proj-content').style.opacity='1';
+    if(data.error){ toast('Error: '+data.error,'error'); return; }
+    renderProjections(data,tickers,horizon_months);
+  }).catch(e=>{
+    document.getElementById('proj-loading').style.display='none';
+    document.getElementById('proj-content').style.opacity='1';
+    toast('Error: '+e.message,'error');
+  });
+}
+
+function renderProjections(data,tickers,horizon_months){
+  const grid=document.getElementById('proj-grid');
+  grid.innerHTML='';
+  const hm=horizon_months||data.horizon_months||12;
+
+  tickers.forEach(t=>{
+    const hasImg=data.tickers_with_images.includes(t);
+    const summary=(data.summary||[]).find(r=>r.ticker===t)||{};
+    const p50=summary.p50_final!=null?'$'+fmtNum(summary.p50_final):'–';
+    const p10=summary.p10_final!=null?'$'+fmtNum(summary.p10_final):'–';
+    const p90=summary.p90_final!=null?'$'+fmtNum(summary.p90_final):'–';
+
+    const imgHtml=hasImg
+      ? `<img class="proj-img" src="/api/projections/image/${t}?t=${Date.now()}" alt="Proyección ${t}" loading="lazy"/>`
+      : `<div class="proj-loading"><i class="fa-solid fa-triangle-exclamation" style="font-size:1.5rem;color:var(--amber)"></i><small>Imagen no generada</small></div>`;
+
+    grid.innerHTML+=`<div class="proj-card">
+      <div class="proj-card-header">
+        <span class="proj-card-ticker">${t}</span>
+        <span class="tag">${hm} meses</span>
+      </div>
+      ${imgHtml}
+      <div class="proj-summary-table">
+        <div class="proj-stat"><div class="proj-stat-label">P10 (pesimista)</div><div class="proj-stat-val" style="color:var(--red)">${p10}</div></div>
+        <div class="proj-stat"><div class="proj-stat-label">P50 (mediana)</div><div class="proj-stat-val" style="color:var(--blue)">${p50}</div></div>
+        <div class="proj-stat"><div class="proj-stat-label">P90 (optimista)</div><div class="proj-stat-val" style="color:var(--green)">${p90}</div></div>
+      </div>
+    </div>`;
+  });
+
+  // Summary table with future prices
+  if(data.summary&&data.summary.length>0){
+    document.getElementById('proj-summary-wrap').style.display='block';
+    document.getElementById('proj-summary-tbody').innerHTML=data.summary.map(r=>{
+      const s0=r.S0!=null?'$'+fmtNum(r.S0):'–';
+      const p50=r.p50_final!=null?'$'+fmtNum(r.p50_final):'–';
+      const p10=r.p10_final!=null?'$'+fmtNum(r.p10_final):'–';
+      const p90=r.p90_final!=null?'$'+fmtNum(r.p90_final):'–';
+      const retPct=(r.expected_return_pct!=null)?r.expected_return_pct*100:null;
+      const fv=r.fv!=null?'$'+fmtNum(r.fv):'–';
+      const fvUp=r.fv_upside!=null?` (${fmtRet(r.fv_upside*100)})`:'';
+      return `<tr>
+        <td style="font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--blue)">${r.ticker||'–'}</td>
+        <td style="font-family:'JetBrains Mono',monospace">${s0}</td>
+        <td style="font-family:'JetBrains Mono',monospace;font-weight:600">${p50}</td>
+        <td style="color:var(--red);font-family:'JetBrains Mono',monospace">${p10}</td>
+        <td style="color:var(--green);font-family:'JetBrains Mono',monospace">${p90}</td>
+        <td style="color:${(retPct||0)>=0?'var(--green)':'var(--red)'};font-family:'JetBrains Mono',monospace">
+          ${retPct!=null?fmtRet(retPct):'–'}
+        </td>
+        <td style="color:var(--amber);font-family:'JetBrains Mono',monospace">
+          ${r.prob_loss!=null?(r.prob_loss*100).toFixed(1)+'%':'–'}
+        </td>
+        <td style="font-family:'JetBrains Mono',monospace;color:var(--violet)">${fv}${fvUp}</td>
+      </tr>`;
+    }).join('');
+  }
+  toast(`✅ Proyecciones a ${hm}m generadas para ${data.tickers_with_images.length} ticker(s)`,'success');
+}
+
+// ══════════════════════════════════════════════════════════════════
+// EXCEL
+// ══════════════════════════════════════════════════════════════════
+function openExcelModal(){
+  if(S.selected.size===0){ toast('Selecciona tickers primero','error'); return; }
+  document.getElementById('modal-ticker-list').textContent=[...S.selected].join(' · ');
+  document.getElementById('modal-notes').value='';
+  document.getElementById('modal-excel').classList.add('open');
+}
+function closeExcelModal(){ document.getElementById('modal-excel').classList.remove('open'); }
+function trackPositions(){
+  const notes=document.getElementById('modal-notes').value;
+  closeExcelModal();
+  fetch('/api/excel/track',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({tickers:[...S.selected],notes}),
+  }).then(r=>r.json()).then(d=>{
+    if(d.error) toast('Error: '+d.error,'error');
+    else toast(`✅ ${d.added} posición(es) guardada(s) en el Excel`,'success');
+  }).catch(e=>toast('Error: '+e.message,'error'));
+}
+function downloadExcel(){
+  window.location.href='/api/excel/download';
+}
+
+// ══════════════════════════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════════════════════════
+function toast(msg,type='info'){
+  const c=document.getElementById('toast-container');
+  const t=document.createElement('div');
+  t.className=`toast toast-${type}`;
+  t.innerHTML=msg;
+  c.appendChild(t);
+  setTimeout(()=>t.style.animation='slideIn .3s ease reverse',2700);
+  setTimeout(()=>t.remove(),3000);
+}
+function showError(msg){
+  toast('❌ '+msg,'error');
+}
+</script>
+</body>
+</html>
