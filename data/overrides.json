@@ -1,0 +1,33 @@
+{
+  "_doc": {
+    "description": "Overrides manuales del Bargain Hunter v3.0",
+    "usage": "Modificar scores crudos de indicadores + notas cualitativas",
+    "format": {
+      "TICKER": {
+        "scores": {
+          "indicator_name": "valor_numerico (reemplaza el valor crudo calculado)"
+        },
+        "notes": "Texto libre sobre catalizadores, contexto, razones"
+      }
+    },
+    "available_indicators": [
+      "acquirers_multiple", "earnings_yield", "pb_ratio", "pfcf_ratio",
+      "dividend_yield", "peg_ratio",
+      "return_on_capital", "piotroski_fscore", "gross_margin",
+      "fcf_to_ni_ratio", "roic_wacc_spread",
+      "altman_zscore", "beneish_mscore", "debt_to_equity", "current_ratio",
+      "momentum_12_1m", "price_vs_sma200", "rsi_14", "macd_crossover",
+      "drawdown_52w",
+      "insider_buying", "institutional_own", "short_interest", "analyst_upside",
+      "volatility_36m", "beta", "net_payout_yield"
+    ]
+  },
+
+  "EXAMPLE_TICKER": {
+    "scores": {
+      "insider_buying": 5,
+      "analyst_upside": 0.45
+    },
+    "notes": "EJEMPLO: Nuevo CEO con track record en turnarounds (Oct 2026). Activista Elliott Management tomó 5% stake. Upgrade de Moody's pendiente."
+  }
+}

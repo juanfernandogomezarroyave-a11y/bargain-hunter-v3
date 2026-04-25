@@ -1,0 +1,179 @@
+# ============================================================================
+# BARGAIN HUNTER v3.0 — Configuración
+# ============================================================================
+# Toda la lógica de pesos, umbrales y perfiles vive aquí.
+# Cambiar este archivo NO requiere modificar código.
+# ============================================================================
+
+# --- UNIVERSO DE SCAN ---------------------------------------------------------
+universe:
+  # Fuentes de tickers (se combinan y deduplican)
+  sources:
+    - growth          # Universo curado de 40 growth stocks (mejor alpha en backtest)
+    # - sp500           # desactivado: el backtest growth superó al S&P 500
+    # - sp400_midcap
+    # - sp600_smallcap
+
+  # Filtros mínimos de elegibilidad
+  filters:
+    min_market_cap_usd: 500_000_000   # $500M mínimo
+    min_avg_volume: 500_000           # 500k acciones/día mínimo
+    min_price_usd: 5                  # Evitar penny stocks
+    max_price_usd: 10_000             # Evitar tickers con splits pendientes
+    require_earnings: false           # Permitir no-earners (deep value)
+    exclude_sectors: []               # e.g., ["Cannabis", "Biotech"] si quieres
+
+  # Exclusiones específicas por ticker (formato: - TICKER: razón)
+  exclusions:
+    - BRK-A  # Precio extremo distorsiona screening
+    - BRK-B  # Redundante con BRK-A
+
+# --- PERFIL ACTIVO ------------------------------------------------------------
+# Define qué perfil usar. Los pesos de cada perfil se cargan abajo.
+active_profile: growth   # balanced | defensive | growth | dividend | deep_value
+
+# --- PERFILES DE SCORING ------------------------------------------------------
+profiles:
+
+  # Perfil balanceado (default del modelo v2.0)
+  balanced:
+    description: "Equilibrio entre valuación, calidad, seguridad y timing"
+    weights:
+      d1_valuation:  25
+      d2_quality:    20
+      d3_safety:     15
+      d4_momentum:   15
+      d5_catalysts:  15
+      d6_volatility: 10
+
+  # Defensivo: bajo riesgo, alta calidad, baja volatilidad
+  defensive:
+    description: "Low-vol + high quality (Van Vliet Conservative Formula)"
+    weights:
+      d1_valuation:  25
+      d2_quality:    25
+      d3_safety:     25
+      d4_momentum:    5
+      d5_catalysts:   5
+      d6_volatility: 15
+
+  # Growth con valor: valuación razonable + momentum + catalizadores
+  growth:
+    description: "GARP (Growth at Reasonable Price) + momentum + catalysts"
+    weights:
+      d1_valuation:  20
+      d2_quality:    15
+      d3_safety:     10
+      d4_momentum:   25
+      d5_catalysts:  25
+      d6_volatility:  5
+
+  # Dividendos / ingreso pasivo
+  dividend:
+    description: "Alto yield + recompras + estabilidad"
+    weights:
+      d1_valuation:  25
+      d2_quality:    20
+      d3_safety:     25
+      d4_momentum:    5
+      d5_catalysts:  10
+      d6_volatility: 15
+
+  # Deep value puro (Carlisle's Acquirer's Multiple)
+  deep_value:
+    description: "Máximo peso a valuación; mínimo a momentum (contrarian)"
+    weights:
+      d1_valuation:  40
+      d2_quality:    15
+      d3_safety:     20
+      d4_momentum:    5
+      d5_catalysts:  10
+      d6_volatility: 10
+
+# --- UMBRALES DE INDICADORES --------------------------------------------------
+# Para cada indicador: excellent (puntaje máximo), good, ok, fail
+# Los scores se interpolan linealmente entre umbrales.
+thresholds:
+
+  # D1: VALUACIÓN
+  acquirers_multiple:  { excellent: 5,    good: 8,    ok: 12,   direction: lower_is_better }
+  earnings_yield:      { excellent: 0.15, good: 0.10, ok: 0.06, direction: higher_is_better }
+  pb_ratio:            { excellent: 1.0,  good: 1.5,  ok: 2.5,  direction: lower_is_better }
+  pfcf_ratio:          { excellent: 10,   good: 15,   ok: 25,   direction: lower_is_better }
+  dividend_yield:      { excellent: 0.05, good: 0.03, ok: 0.015, direction: higher_is_better }
+  peg_ratio:           { excellent: 0.8,  good: 1.0,  ok: 1.5,  direction: lower_is_better }
+
+  # D2: CALIDAD
+  return_on_capital:   { excellent: 0.30, good: 0.15, ok: 0.08, direction: higher_is_better }
+  piotroski_fscore:    { excellent: 8,    good: 6,    ok: 4,    direction: higher_is_better }
+  gross_margin:        { excellent: 0.40, good: 0.25, ok: 0.15, direction: higher_is_better }
+  fcf_to_ni_ratio:     { excellent: 1.0,  good: 0.7,  ok: 0.4,  direction: higher_is_better }
+  roic_wacc_spread:    { excellent: 0.15, good: 0.07, ok: 0.02, direction: higher_is_better }
+
+  # D3: SEGURIDAD
+  altman_zscore:       { excellent: 3.0,  good: 2.5,  ok: 1.8,  direction: higher_is_better }
+  beneish_mscore:      { excellent: -2.5, good: -2.22, ok: -1.78, direction: lower_is_better }
+  debt_to_equity:      { excellent: 0.5,  good: 1.0,  ok: 2.0,  direction: lower_is_better }
+  current_ratio:       { excellent: 2.0,  good: 1.5,  ok: 1.0,  direction: higher_is_better }
+
+  # D4: MOMENTUM
+  momentum_12_1m:      { excellent: 0.20, good: 0.05, ok: -0.10, direction: higher_is_better }
+  price_vs_sma200:     { excellent: -0.10, good: -0.05, ok: 0.05, direction: sweet_spot }
+  rsi_14:              { excellent: 30,   good: 40,   ok: 55,   direction: lower_is_better }
+  macd_crossover:      { excellent: 1,    good: 0.5,  ok: 0,    direction: higher_is_better }
+  drawdown_52w:        { excellent: -0.35, good: -0.20, ok: -0.10, direction: sweet_spot }
+
+  # D5: CATALIZADORES
+  insider_buying:      { excellent: 3,    good: 1,    ok: 0,    direction: higher_is_better }
+  institutional_own:   { excellent: 0.70, good: 0.50, ok: 0.30, direction: sweet_spot }
+  short_interest:      { excellent: 0.10, good: 0.05, ok: 0.02, direction: sweet_spot }
+  analyst_upside:      { excellent: 0.30, good: 0.15, ok: 0.05, direction: higher_is_better }
+
+  # D6: VOLATILIDAD
+  volatility_36m:      { excellent: 0.15, good: 0.25, ok: 0.35, direction: lower_is_better }
+  beta:                { excellent: 0.75, good: 1.0,  ok: 1.3,  direction: sweet_spot }
+  net_payout_yield:    { excellent: 0.05, good: 0.03, ok: 0.015, direction: higher_is_better }
+
+# --- CLASIFICACIÓN FINAL ------------------------------------------------------
+classification:
+  premium:   { min_score: 80, label: "🔥 GANGA PREMIUM", action: "Compra agresiva" }
+  bargain:   { min_score: 65, label: "💰 GANGA",          action: "Compra estándar" }
+  watchlist: { min_score: 50, label: "👀 WATCHLIST",      action: "Monitorear" }
+  hold:      { min_score: 35, label: "⏳ HOLD",            action: "Evaluar si ya la tienes" }
+  discard:   { min_score: 0,  label: "❌ DESCARTAR",       action: "No cumple criterios" }
+
+# --- CACHE Y PERFORMANCE ------------------------------------------------------
+cache:
+  enabled: true
+  ttl_hours_prices: 24         # Cache de precios 1 día
+  ttl_hours_fundamentals: 168  # Cache de fundamentales 7 días
+  format: parquet              # Mucho más rápido que CSV
+
+# --- PORTFOLIO OPTIMIZATION (Fase 2) ------------------------------------------
+portfolio:
+  capital_usd: 10000           # Capital disponible
+  top_n: 20                    # Top N tickers del screener que entran al optimizer
+  method: hrp                  # hrp | max_sharpe | min_variance | risk_parity
+  constraints:
+    max_weight: 0.10           # Máximo 10% en una sola posición
+    min_weight: 0.02           # Mínimo 2% (evitar posiciones irrelevantes)
+  rebalance_frequency: monthly
+
+# --- VALIDACIÓN (Fase 3-4) ----------------------------------------------------
+validation:
+  backtest:
+    start_date: "2015-01-01"
+    end_date: "2025-12-31"
+    rebalance: monthly
+    walk_forward_windows: 5
+    train_ratio: 0.7
+    bootstrap_samples: 1000
+  factor_analysis:
+    quantiles: 5               # Quintiles para alphalens
+    periods: [1, 5, 10, 21, 63] # Forward periods (días)
+
+# --- LOGGING ------------------------------------------------------------------
+logging:
+  level: INFO                  # DEBUG | INFO | WARNING | ERROR
+  file: logs/bargain_hunter.log
+  console: true

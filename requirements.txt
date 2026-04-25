@@ -1,0 +1,37 @@
+# Fallback para usuarios que no usan uv. Recomendado: uv sync con pyproject.toml
+# Uso: pip install -r requirements.txt
+
+# Data layer
+yfinance>=0.2.40
+edgartools>=3.0.0
+
+# Análisis
+pandas>=2.2.0
+numpy>=1.26.0
+scipy>=1.12.0
+ta>=0.11.0
+scikit-learn>=1.4.0
+
+# Validación y backtest (Fase 3-4)
+pybroker>=1.2.0
+alphalens-reloaded>=0.4.3
+quantstats>=0.0.64
+
+# Portfolio optimization (Fase 2)
+pyportfolioopt>=1.5.5
+
+# Web interface
+flask>=3.0.0
+
+# Config y CLI
+pyyaml>=6.0
+click>=8.1.0
+rich>=13.7.0
+python-dotenv>=1.0.0
+
+# Persistencia
+pyarrow>=15.0.0
+
+# Dev (opcional)
+pytest>=8.0.0
+ruff>=0.3.0

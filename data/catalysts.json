@@ -1,0 +1,40 @@
+{
+  "_doc": {
+    "description": "Catalizadores conocidos para el modelo de proyecciones (project_signals.py)",
+    "usage": "Eventos discretos que aplican un shock de retorno en una fecha específica",
+    "format": {
+      "TICKER": [
+        {
+          "date": "YYYY-MM-DD",
+          "type": "earnings|fda|merger|guidance|legal|macro",
+          "shock_pct_mean": 0.0,
+          "shock_pct_std": 0.05,
+          "note": "Descripción libre"
+        }
+      ]
+    },
+    "notas": [
+      "shock_pct_mean: retorno esperado el día del evento (0.05 = +5%)",
+      "shock_pct_std: incertidumbre del shock (0.05 = ±5% una sigma)",
+      "El día del evento, el precio simulado se multiplica por exp(N(mean, std))",
+      "Si no hay catalizador manual, el script detecta la próxima fecha de earnings de yfinance automáticamente"
+    ]
+  },
+
+  "EXAMPLE_TICKER": [
+    {
+      "date": "2026-07-15",
+      "type": "earnings",
+      "shock_pct_mean": 0.0,
+      "shock_pct_std": 0.06,
+      "note": "Earnings Q2 — alta incertidumbre por guidance H2"
+    },
+    {
+      "date": "2026-09-30",
+      "type": "fda",
+      "shock_pct_mean": 0.20,
+      "shock_pct_std": 0.15,
+      "note": "Decisión FDA fármaco principal — sesgo positivo, alta varianza"
+    }
+  ]
+}
