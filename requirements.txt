@@ -13,8 +13,8 @@ ta>=0.11.0
 scikit-learn>=1.4.0
 
 # Validación y backtest (Fase 3-4)
-pybroker>=1.2.0
-alphalens-reloaded>=0.4.3
+# pybroker>=1.2.0          # opcional: en PyPI es 'lib-pybroker', y no soporta Python 3.12
+# alphalens-reloaded>=0.4.3 # opcional: incompatible con Python 3.12 en Codespaces
 quantstats>=0.0.64
 
 # Portfolio optimization (Fase 2)
