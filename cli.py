@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import logging
 import sys
+from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
+from datetime import datetime, timezone
 from pathlib import Path
 
 import click
@@ -39,6 +41,12 @@ from src.data_layer.enrichment import build_enriched_data
 from src.data_layer.price_client import fetch_market_cap_and_info, fetch_prices
 from src.data_layer.universe import build_universe, load_cached_universe, save_universe
 from src.scoring.aggregator import screen_universe, score_ticker
+from src.social.base import CredentialsError
+from src.social.curated_loader import get_curated_accounts
+from src.social.models import Mention
+from src.social.nlp.sentiment import aggregate_sentiments
+from src.social.sources.reddit import RedditSource
+from src.social.sources.stocktwits import StockTwitsSource
 
 console = Console()
 
@@ -623,6 +631,230 @@ def _export_results(df: pd.DataFrame, format: str):
         _export_html(df, path)
 
     console.print(f"\n[green]✓ Exportado a {path}[/green]")
+
+
+@cli.command("social-scan")
+@click.option("--ticker", "-t", help="Ticker individual a analizar (ej. NVDA)")
+@click.option(
+    "--source",
+    "-s",
+    default="reddit,stocktwits",
+    help="Fuentes separadas por coma: reddit,stocktwits",
+)
+@click.option("--hours", "-h", default=24, type=int, help="Ventana horas (default: 24)")
+@click.option("--max-results", "-m", default=100, type=int, help="Máximo resultados por fuente")
+@click.option("--debug", is_flag=True, help="Mostrar detalles de cada mención")
+@click.option(
+    "--validate-credentials",
+    is_flag=True,
+    help="Solo validar credenciales y curated_accounts.yaml",
+)
+@click.pass_context
+def social_scan(ctx, ticker, source, hours, max_results, debug, validate_credentials):
+    """Escanea menciones sociales para D7 Sentimiento.
+
+    Ejemplos:
+        bargain-hunter social-scan --validate-credentials
+        bargain-hunter social-scan --ticker NVDA --source reddit
+        bargain-hunter social-scan --ticker AAPL --hours 48 --debug
+    """
+    if validate_credentials:
+        _run_validation_mode()
+        return
+
+    if not ticker:
+        console.print(
+            "[red]Error:[/red] Debes especificar --ticker o --validate-credentials"
+        )
+        ctx.exit(1)
+
+    ticker = ticker.upper().strip().lstrip("$")
+    sources_requested = [s.strip().lower() for s in source.split(",")]
+
+    console.print(
+        f"\n[bold cyan]━━━ Social Scan: {ticker} ━━━[/bold cyan]\n"
+        f"Ventana: últimas {hours}h · Max resultados/fuente: {max_results}\n"
+        f"Fuentes: {', '.join(sources_requested)}\n"
+    )
+
+    all_mentions: dict[str, list[Mention]] = {}
+
+    if "reddit" in sources_requested:
+        all_mentions["reddit"] = _fetch_reddit(ticker, hours, max_results)
+
+    if "stocktwits" in sources_requested:
+        all_mentions["stocktwits"] = _fetch_stocktwits(ticker, hours, max_results)
+
+    _print_summary(ticker, all_mentions, debug=debug)
+
+
+def _run_validation_mode():
+    """Modo --validate-credentials: chequea todo el setup."""
+    console.print("\n[bold cyan]━━━ Validación D7 Setup ━━━[/bold cyan]\n")
+
+    try:
+        registry = get_curated_accounts()
+        stats = registry.stats()
+        console.print(
+            f"[green]✓[/green] curated_accounts.yaml cargado:\n"
+            f"  • {stats['total_curated']} cuentas curadas "
+            f"({stats['tier_S']} S, {stats['tier_A']} A, {stats['tier_B']} B)\n"
+            f"  • {stats['short_sellers']} short sellers configurados\n"
+            f"  • {stats['famous_investors']} inversores famosos auto-flag\n"
+            f"  • Backend X: {registry.x_backend}"
+        )
+    except FileNotFoundError as e:
+        console.print(f"[red]✗[/red] curated_accounts.yaml: {e}")
+    except ValueError as e:
+        console.print(f"[red]✗[/red] curated_accounts.yaml inválido: {e}")
+
+    console.print()
+    try:
+        reddit = RedditSource()
+        if reddit.is_available():
+            summary = reddit.get_subreddit_summary()
+            console.print(
+                f"[green]✓[/green] Reddit credentials válidas\n"
+                f"  • Monitoreando {summary['total_subs']} subreddits"
+            )
+            for sub in summary["subreddits"]:
+                console.print(f"    - r/{sub['name']} (peso {sub['weight']})")
+        else:
+            console.print("[red]✗[/red] Reddit: credenciales inválidas o API no responde")
+    except CredentialsError as e:
+        console.print(f"[red]✗[/red] Reddit: {e}")
+        console.print("[dim]  Configura REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET, REDDIT_USER_AGENT en .env[/dim]")
+    except Exception as e:
+        console.print(f"[red]✗[/red] Reddit error: {e}")
+
+    console.print()
+    try:
+        st = StockTwitsSource()
+        if st.is_available():
+            console.print(
+                "[green]✓[/green] StockTwits API accesible\n"
+                "  • Sin token: rate limit ~200/h"
+            )
+        else:
+            console.print("[yellow]⚠[/yellow] StockTwits no responde (puede ser rate limit transitorio)")
+    except Exception as e:
+        console.print(f"[red]✗[/red] StockTwits error: {e}")
+
+    console.print()
+
+
+def _fetch_reddit(ticker: str, hours: int, max_results: int) -> list[Mention]:
+    console.print("[dim]Buscando en Reddit...[/dim]")
+    try:
+        source = RedditSource()
+        if not source.is_available():
+            console.print("[yellow]⚠ Reddit no disponible, skipping[/yellow]")
+            return []
+        mentions = source.fetch_mentions(ticker, hours=hours, max_results=max_results)
+        console.print(f"[green]Reddit:[/green] {len(mentions)} menciones encontradas")
+        return mentions
+    except CredentialsError as e:
+        console.print(f"[red]Reddit credentials error:[/red] {e}")
+        return []
+    except Exception as e:
+        console.print(f"[red]Reddit error:[/red] {e}")
+        return []
+
+
+def _fetch_stocktwits(ticker: str, hours: int, max_results: int) -> list[Mention]:
+    console.print("[dim]Buscando en StockTwits...[/dim]")
+    try:
+        source = StockTwitsSource()
+        mentions = source.fetch_mentions(ticker, hours=hours, max_results=max_results)
+        console.print(f"[green]StockTwits:[/green] {len(mentions)} menciones encontradas")
+        return mentions
+    except Exception as e:
+        console.print(f"[red]StockTwits error:[/red] {e}")
+        return []
+
+
+def _print_summary(ticker: str, all_mentions: dict[str, list[Mention]], debug: bool = False):
+    total = sum(len(m) for m in all_mentions.values())
+    if total == 0:
+        console.print(
+            f"\n[yellow]⚠ Sin menciones encontradas para {ticker} en la ventana especificada.[/yellow]\n"
+            "Posibles causas: ticker poco popular, ventana muy corta, "
+            "credenciales con rate limit."
+        )
+        return
+
+    console.print(f"\n[bold]━━━ Resumen agregado: {ticker} ━━━[/bold]")
+
+    summary_table = Table(show_header=True, header_style="bold magenta")
+    summary_table.add_column("Fuente", style="cyan")
+    summary_table.add_column("Menciones", justify="right")
+    summary_table.add_column("Sentiment promedio", justify="right")
+    summary_table.add_column("Engagement total", justify="right")
+
+    all_sentiments = []
+    all_weights = []
+
+    for source_name, mentions in all_mentions.items():
+        if not mentions:
+            summary_table.add_row(source_name, "0", "—", "—")
+            continue
+
+        sentiments = [m.sentiment for m in mentions if m.sentiment]
+        weights = [max(m.engagement, 1) for m in mentions if m.sentiment]
+
+        if sentiments:
+            avg = aggregate_sentiments(sentiments, weights)
+            all_sentiments.extend(sentiments)
+            all_weights.extend(weights)
+            color = (
+                "green" if avg.compound > 0.1 else "red" if avg.compound < -0.1 else "white"
+            )
+            summary_table.add_row(
+                source_name,
+                str(len(mentions)),
+                f"[{color}]{avg.compound:+.3f}[/{color}] ({avg.label.value})",
+                f"{sum(m.engagement for m in mentions):,}",
+            )
+        else:
+            summary_table.add_row(source_name, str(len(mentions)), "—", "—")
+
+    console.print(summary_table)
+
+    if all_sentiments:
+        global_avg = aggregate_sentiments(all_sentiments, all_weights)
+        color = (
+            "green bold" if global_avg.compound > 0.1
+            else "red bold" if global_avg.compound < -0.1
+            else "white"
+        )
+        console.print(
+            f"\n[bold]Sentiment global:[/bold] "
+            f"[{color}]{global_avg.compound:+.3f}[/{color}] "
+            f"({global_avg.label.value}, confidence {global_avg.confidence:.2f})"
+        )
+
+    if debug:
+        console.print("\n[bold]━━━ Top menciones ━━━[/bold]")
+        for source_name, mentions in all_mentions.items():
+            if not mentions:
+                continue
+            console.print(f"\n[cyan]── {source_name} ──[/cyan]")
+            top = sorted(mentions, key=lambda m: m.engagement, reverse=True)[:5]
+            for m in top:
+                sent_str = (
+                    f"[green]{m.sentiment.compound:+.2f}[/green]"
+                    if m.sentiment and m.sentiment.compound > 0
+                    else f"[red]{m.sentiment.compound:+.2f}[/red]"
+                    if m.sentiment and m.sentiment.compound < 0
+                    else "—"
+                )
+                meta = ""
+                if "subreddit" in m.metadata:
+                    meta = f" [r/{m.metadata['subreddit']}]"
+                console.print(
+                    f"  • [@{m.author}{meta}] {sent_str} ({m.engagement} eng) "
+                    f"\"{m.text[:120]}...\""
+                )
 
 
 def main():

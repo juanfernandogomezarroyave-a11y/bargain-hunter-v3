@@ -34,6 +34,13 @@ dependencies = [
 
     # Persistencia
     "pyarrow>=15.0.0",
+    "openpyxl>=3.1.0",
+
+    # Social intelligence (Fase D7)
+    "praw>=7.7.0",
+    "vaderSentiment>=3.3.2",
+    "httpx>=0.27.0",
+    "tenacity>=8.2.0",
 ]
 
 [project.optional-dependencies]

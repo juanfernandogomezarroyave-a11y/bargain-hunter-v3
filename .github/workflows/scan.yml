@@ -1,0 +1,90 @@
+name: Bargain Hunter — Scan
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Perfil de scoring"
+        required: false
+        default: growth
+        type: choice
+        options: [growth, balanced, defensive, dividend, deep_value]
+      top:
+        description: "Top N resultados"
+        required: false
+        default: "30"
+        type: string
+      quick:
+        description: "Modo rapido (solo S&P 500, ~5 min)"
+        required: false
+        default: false
+        type: boolean
+      export_format:
+        description: "Formato del archivo de resultados"
+        required: false
+        default: html
+        type: choice
+        options: [html, csv, json]
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Instalar dependencias
+        run: uv sync
+
+      # Crea la estructura de carpetas de datos que el scan espera
+      - name: Preparar carpetas de datos
+        run: mkdir -p data/raw/prices data/processed
+
+      - name: Ejecutar scan
+        env:
+          EDGAR_IDENTITY: ${{ secrets.EDGAR_IDENTITY }}
+          LOG_LEVEL: INFO
+        run: |
+          QUICK_FLAG=""
+          if [ "${{ inputs.quick }}" = "true" ]; then
+            QUICK_FLAG="--quick"
+          fi
+
+          uv run bargain-hunter scan \
+            --profile "${{ inputs.profile }}" \
+            --top "${{ inputs.top }}" \
+            --export "${{ inputs.export_format }}" \
+            $QUICK_FLAG
+
+      # Sube el HTML/CSV como artefacto descargable desde GitHub
+      - name: Subir resultados
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scan-${{ inputs.profile }}-${{ github.run_number }}
+          path: |
+            data/processed/scan_*.html
+            data/processed/scan_*.csv
+            data/processed/scan_*.json
+            data/forward_test.xlsx
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Resumen del run
+        if: always()
+        run: |
+          echo "### Scan completado" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Campo       | Valor |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Perfil      | ${{ inputs.profile }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Top N       | ${{ inputs.top }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Modo rapido | ${{ inputs.quick }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Formato     | ${{ inputs.export_format }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Descarga los resultados en la pestaña **Artifacts** de este run." >> $GITHUB_STEP_SUMMARY

@@ -1,0 +1,130 @@
+# ============================================================================
+# BARGAIN HUNTER v3 — Cuentas curadas para D7 Sentimiento
+# ============================================================================
+# x_accounts: cuentas de X/Twitter de alta calidad para filtrar señal
+# tier S = máxima credibilidad (weight 8-10)
+# tier A = alta credibilidad    (weight 5-7)
+# tier B = credibilidad media   (weight 1-4)
+# ============================================================================
+
+x_accounts:
+  # --- Tier S: análisis fundamental serio ---
+  - handle: "GauchoCapital"
+    weight: 9
+    tier: S
+    specialty: [value_investing, latam]
+    language: en
+    notes: "Deep value, emerging markets"
+
+  - handle: "borrowed_ideas"
+    weight: 9
+    tier: S
+    specialty: [value_investing]
+    language: en
+    notes: "Concentrated value ideas"
+
+  - handle: "10kdiver"
+    weight: 8
+    tier: S
+    specialty: [fundamentals, education]
+    language: en
+    notes: "Buffett-style análisis"
+
+  # --- Tier A: buena señal ---
+  - handle: "BluegrassCapital"
+    weight: 7
+    tier: A
+    specialty: [small_cap, value]
+    language: en
+
+  - handle: "SuperMugatu"
+    weight: 6
+    tier: A
+    specialty: [short_ideas, forensic]
+    language: en
+
+  - handle: "modestproposal1"
+    weight: 6
+    tier: A
+    specialty: [macro, rates]
+    language: en
+
+  # --- Tier B: contexto de mercado ---
+  - handle: "unusual_whales"
+    weight: 3
+    tier: B
+    specialty: [options_flow]
+    language: en
+
+  - handle: "marketplunger"
+    weight: 2
+    tier: B
+    specialty: [technicals]
+    language: en
+
+# ============================================================================
+# Auto-flags: inversores famosos (boost de señal si mencionan un ticker)
+# ============================================================================
+auto_flag_famous:
+  bullish_signal:
+    - handle: "WarrenBuffett"
+      name: "Warren Buffett"
+      boost: 15
+    - handle: "BillAckman"
+      name: "Bill Ackman"
+      boost: 12
+    - handle: "mjmauboussin"
+      name: "Michael Mauboussin"
+      boost: 10
+
+  bearish_signal:
+    - handle: "HindenburgRes"
+      name: "Hindenburg Research"
+      penalty: -20
+    - handle: "muddywatersres"
+      name: "Muddy Waters Research"
+      penalty: -20
+    - handle: "CytodynScam"
+      name: "Generic Short Seller"
+      penalty: -15
+
+  growth_thematic:
+    - handle: "ARKInvest"
+      name: "ARK Invest"
+      boost: 5
+
+# ============================================================================
+# Short sellers con penalización automática
+# ============================================================================
+auto_flag_short_sellers:
+  tier_critical:
+    - handle: "HindenburgRes"
+      penalty: -20
+      notes: "Informes detallados, alta tasa de éxito"
+    - handle: "muddywatersres"
+      penalty: -20
+
+  tier_high:
+    - handle: "sprucepointcap"
+      penalty: -15
+    - handle: "GrizzlyResearch"
+      penalty: -15
+
+  tier_medium:
+    - handle: "bearishnews"
+      penalty: -8
+
+# ============================================================================
+# Backend X (Twitter/X): "disabled" | "snscrape" | "apify"
+# ============================================================================
+x_backend:
+  active: "disabled"
+
+# ============================================================================
+# Scoring config
+# ============================================================================
+scoring:
+  min_mentions_for_signal: 3
+  sentiment_weight_curated: 2.0
+  sentiment_weight_normal: 1.0
+  engagement_log_base: 10
