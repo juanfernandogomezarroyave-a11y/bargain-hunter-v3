@@ -94,9 +94,21 @@ def scan_sse():
         yield send("progress", pct=2, label="Iniciando scan...", log=f"Universo: {universe} · Top {top_n}")
 
         if not SCANNER_AVAILABLE:
-            # ── MODO DEMO: busca JSONs guardados ──────────────────────
-            yield send("progress", pct=10, label="Modo demo — buscando resultados guardados...", log="Scanner no disponible")
-            time.sleep(0.5)
+            # ── MODO DEMO: simula progreso realista por etapas ────────────
+            demo_steps = [
+                (5,  "Descargando tickers del universo...",              2.0),
+                (12, "Calculando kill filters (Altman Z, Beneish M)...", 2.5),
+                (25, "D1: Calculando métricas de valuación...",          2.5),
+                (40, "D2: Calidad — ROC, Piotroski, FCF...",             2.0),
+                (52, "D3: Seguridad — Deuda, Z-score...",                2.0),
+                (65, "D4: Momentum — 12-1M, RSI, MACD...",               2.0),
+                (77, "D5: Catalizadores — Insider, institucional...",    1.5),
+                (88, "D6: Volatilidad — Beta, drawdown...",              1.5),
+                (95, "Rankeando candidatos finales...",                   1.5),
+            ]
+            for pct, label, delay in demo_steps:
+                yield send("progress", pct=pct, label=label, log=label)
+                time.sleep(delay)
 
             results = _load_latest_json(universe)
             if results:
@@ -211,7 +223,18 @@ def scan_start():
             if SCANNER_AVAILABLE and hasattr(scanner_module, "run_scan"):
                 data = scanner_module.run_scan(**params)
             else:
-                time.sleep(4)
+                poll_steps = [
+                    (10, "Descargando tickers del universo...",         2),
+                    (25, "Calculando kill filters...",                  2),
+                    (40, "D1-D2: Valuación y Calidad...",               3),
+                    (58, "D3-D4: Seguridad y Momentum...",              3),
+                    (75, "D5-D6: Catalizadores y Volatilidad...",       2),
+                    (90, "Rankeando candidatos finales...",             2),
+                ]
+                for pct, label, delay in poll_steps:
+                    with _scan_lock:
+                        _scan_state.update({"pct": pct, "label": label, "log": label})
+                    time.sleep(delay)
                 data = _generate_demo_data(params.get("top_n", 25))
 
             data = _normalize_results(data or [])
