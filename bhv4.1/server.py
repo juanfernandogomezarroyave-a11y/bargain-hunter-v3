@@ -26,7 +26,7 @@ from datetime import datetime
 
 # ── Flask ────────────────────────────────────────────────────────────
 try:
-    from flask import Flask, Response, jsonify, request
+    from flask import Flask, Response, jsonify, request, send_file
     from flask_cors import CORS
 except ImportError:
     print("\n❌  Faltan dependencias. Instala con:\n")
@@ -64,6 +64,12 @@ _scan_lock = threading.Lock()
 # ══════════════════════════════════════════════════════════════════════
 # ENDPOINTS
 # ══════════════════════════════════════════════════════════════════════
+
+@app.route("/")
+def index():
+    """Sirve el launcher.html al abrir http://localhost:8765/"""
+    return send_file(Path(__file__).parent / "launcher.html")
+
 
 @app.route("/ping")
 def ping():
